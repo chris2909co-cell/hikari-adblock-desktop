@@ -16,6 +16,7 @@ import com.codegeasse1.hikariadblock.desktop.data.AppController
 import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.RuleType
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableLazyColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatusPill
 import com.codegeasse1.hikariadblock.desktop.ui.theme.AccentBlue
 import com.codegeasse1.hikariadblock.desktop.ui.theme.DangerRed
@@ -35,7 +36,7 @@ fun DomainRulesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
@@ -57,7 +58,7 @@ fun DomainRulesScreen(
             }
         }
 
-        TabRow(selectedTabIndex = selectedTab) {
+        PrimaryTabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
@@ -119,14 +120,16 @@ fun DomainRulesScreen(
                 badgeColor = DangerRed,
                 badgeLabel = "BLOCKED",
                 emptyHint = "Add domains here to block them instantly across your laptop (supports wildcards like *.ads.example.com).",
-                onRemove = { controller.removeBlocklistDomain(it) }
+                onRemove = { controller.removeBlocklistDomain(it) },
+                modifier = Modifier.weight(1f).fillMaxWidth()
             )
             1 -> DomainListBody(
                 domains = state.whitelist,
                 badgeColor = WhitelistAmber,
                 badgeLabel = "ALLOWED",
                 emptyHint = "Add trusted domains here to bypass all filter lists immediately.",
-                onRemove = { controller.removeWhitelistDomain(it) }
+                onRemove = { controller.removeWhitelistDomain(it) },
+                modifier = Modifier.weight(1f).fillMaxWidth()
             )
             2 -> {
                 if (state.customRules.isEmpty()) {
@@ -138,9 +141,9 @@ fun DomainRulesScreen(
                         )
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    HikariScrollableLazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        verticalSpacing = 8.dp
                     ) {
                         items(state.customRules, key = { it.id }) { rule ->
                             HikariCard(
@@ -229,22 +232,25 @@ private fun DomainListBody(
     badgeColor: androidx.compose.ui.graphics.Color,
     badgeLabel: String,
     emptyHint: String,
-    onRemove: (String) -> Unit
+    onRemove: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     if (domains.isEmpty()) {
-        HikariCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = emptyHint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Box(modifier = modifier) {
+            HikariCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = emptyHint,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         return
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    HikariScrollableLazyColumn(
+        modifier = modifier,
+        verticalSpacing = 8.dp
     ) {
         items(domains, key = { it }) { domain ->
             HikariCard(

@@ -3,7 +3,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 echo "========================================================"
-echo "     Hikari AdBlock Desktop v1.0.0 - macOS"
+echo "     Hikari AdBlock Desktop v1.0.1 - macOS"
 echo "========================================================"
 echo ""
 
@@ -16,7 +16,7 @@ fi
 
 INSTALL_DIR="$HOME/Applications/HikariAdBlock"
 mkdir -p "$INSTALL_DIR"
-cp "$DIR/Hikari-AdBlock-Desktop-1.0.0.jar" "$INSTALL_DIR/Hikari-AdBlock-Desktop.jar"
+cp "$DIR/Hikari-AdBlock-Desktop-1.0.1.jar" "$INSTALL_DIR/Hikari-AdBlock-Desktop.jar"
 
 cat > "$INSTALL_DIR/Abrir-Hikari-AdBlock.command" <<'EOF'
 #!/usr/bin/env bash

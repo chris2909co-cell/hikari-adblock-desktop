@@ -24,34 +24,29 @@ import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.AppLanguage
 import com.codegeasse1.hikariadblock.desktop.model.ProtectionProfiles
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.SettingToggleRow
 import com.codegeasse1.hikariadblock.desktop.ui.theme.*
 import com.codegeasse1.hikariadblock.desktop.util.UiStrings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: AppUiState,
     strings: UiStrings,
     controller: AppController
 ) {
-    val scroll = rememberScrollState()
     val settings = state.settings
     var showImportDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
+    HikariScrollableColumn {
         Text(
             text = strings.settingsTitle,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
 
-        // Protection Profiles
+        // Protection Profiles (2x2 grid so every card has plenty of room on laptops)
         HikariCard(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = strings.profilesTitle,
@@ -59,36 +54,41 @@ fun SettingsScreen(
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ProtectionProfiles.ALL.forEach { profile ->
-                    val selected = settings.activeProfileId == profile.id
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { controller.applyProfile(profile.id) },
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(
-                            1.5.dp,
-                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProtectionProfiles.ALL.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = profile.name,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = profile.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        pair.forEach { profile ->
+                            val selected = settings.activeProfileId == profile.id
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { controller.applyProfile(profile.id) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                border = BorderStroke(
+                                    1.5.dp,
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                                )
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp)) {
+                                    Text(
+                                        text = profile.name,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = profile.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -142,14 +142,17 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top
         ) {
-            HikariCard(modifier = Modifier.weight(1.2f)) {
+            HikariCard(modifier = Modifier.weight(1.1f)) {
                 Text(
                     text = strings.appearanceTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     FilterChip(
                         selected = settings.themeMode == "dark",
                         onClick = { controller.updateSettings { it.copy(themeMode = "dark") } },
@@ -164,7 +167,10 @@ fun SettingsScreen(
                     )
                 }
                 Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     AccentPresets.forEach { preset ->
                         val isSelected = settings.accentColor == preset.key
                         Box(
@@ -202,7 +208,10 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     AppLanguage.entries.forEach { lang ->
                         FilterChip(
                             selected = settings.language == lang,
@@ -218,7 +227,10 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     FilledTonalButton(onClick = { controller.exportBackupToFile() }) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
@@ -240,9 +252,9 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hikari AdBlock Desktop v1.0.0",
+                        text = "Hikari AdBlock Desktop v1.0.1",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

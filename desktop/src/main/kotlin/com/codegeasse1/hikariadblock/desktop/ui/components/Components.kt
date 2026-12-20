@@ -4,12 +4,22 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.ScrollbarStyle
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.*
@@ -26,10 +36,84 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.codegeasse1.hikariadblock.desktop.model.HourlyBucket
 import com.codegeasse1.hikariadblock.desktop.ui.theme.DangerRed
+
+@Composable
+fun hikariScrollbarStyle(): ScrollbarStyle = ScrollbarStyle(
+    minimalHeight = 40.dp,
+    thickness = 10.dp,
+    shape = RoundedCornerShape(6.dp),
+    hoverDurationMillis = 250,
+    unhoverColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+    hoverColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+)
+
+/**
+ * Full-screen vertically scrollable container with a clearly visible,
+ * draggable desktop [VerticalScrollbar] pinned to the right edge.
+ */
+@Composable
+fun HikariScrollableColumn(
+    modifier: Modifier = Modifier,
+    scrollState: ScrollState = rememberScrollState(),
+    verticalSpacing: Dp = 20.dp,
+    contentPadding: PaddingValues = PaddingValues(start = 24.dp, top = 24.dp, end = 28.dp, bottom = 36.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+            content = content
+        )
+        VerticalScrollbar(
+            adapter = rememberScrollbarAdapter(scrollState),
+            style = hikariScrollbarStyle(),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(vertical = 8.dp, horizontal = 4.dp)
+        )
+    }
+}
+
+/**
+ * Vertically scrollable [LazyColumn] with a clearly visible,
+ * draggable desktop [VerticalScrollbar] pinned to the right edge.
+ */
+@Composable
+fun HikariScrollableLazyColumn(
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    verticalSpacing: Dp = 10.dp,
+    contentPadding: PaddingValues = PaddingValues(end = 18.dp, bottom = 28.dp),
+    content: LazyListScope.() -> Unit
+) {
+    Box(modifier = modifier) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+            content = content
+        )
+        VerticalScrollbar(
+            adapter = rememberScrollbarAdapter(listState),
+            style = hikariScrollbarStyle(),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(vertical = 4.dp, horizontal = 2.dp)
+        )
+    }
+}
 
 @Composable
 fun HikariCard(

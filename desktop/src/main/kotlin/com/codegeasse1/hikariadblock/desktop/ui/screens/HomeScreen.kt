@@ -29,257 +29,265 @@ fun HomeScreen(
     onNavigateToDns: () -> Unit,
     onNavigateToLogs: () -> Unit
 ) {
-    val scrollState = rememberScrollState()
     val activeProfile = ProtectionProfiles.getById(state.settings.activeProfileId)
     val activeProvider = DnsProviders.getById(state.settings.dnsProviderId)
     var profileMenuOpen by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        // Two-column laptop hero: Left = Power & Status, Right = Stats & Quick Protections
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            // Left Hero Card (matches Hikari Android Home aesthetics, scaled for laptop)
-            HikariCard(
-                modifier = Modifier.weight(1.05f),
-                contentPadding = PaddingValues(28.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+    HikariScrollableColumn {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isWide = maxWidth >= 820.dp
+
+            @Composable
+            fun HeroCard(modifier: Modifier = Modifier) {
+                HikariCard(
+                    modifier = modifier,
+                    contentPadding = PaddingValues(24.dp)
                 ) {
-                    Text(
-                        text = if (state.isProtected) strings.protectedTitle else strings.unprotectedTitle,
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = if (state.isProtected) MaterialTheme.colorScheme.primary else DangerRed
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = if (state.isProtected) strings.activeSubtitle else strings.tapToEnable,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(14.dp))
-
-                    // Mode & Endpoint Pill
-                    val modeText = when (state.settings.protectionMode) {
-                        ProtectionMode.LOCAL_DNS -> {
-                            val endpoint = state.listeningEndpoint.ifBlank {
-                                "${state.settings.dnsProtocol.label} · ${activeProvider.name}"
-                            }
-                            "Local DNS · $endpoint"
-                        }
-                        ProtectionMode.HOSTS_FILE -> "System Hosts Mode"
-                    }
-                    StatusPill(
-                        text = modeText,
-                        color = if (state.isProtected) MaterialTheme.colorScheme.primary else AccentBlue,
-                        icon = Icons.Rounded.Dns
-                    )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Profile Selector Pill
-                    Box {
-                        FilledTonalButton(
-                            onClick = { profileMenuOpen = true },
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        ) {
-                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(activeProfile.name, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp))
-                        }
-                        DropdownMenu(
-                            expanded = profileMenuOpen,
-                            onDismissRequest = { profileMenuOpen = false }
-                        ) {
-                            ProtectionProfiles.ALL.forEach { profile ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Column {
-                                            Text(profile.name, fontWeight = FontWeight.SemiBold)
-                                            Text(
-                                                profile.description,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    },
-                                    onClick = {
-                                        profileMenuOpen = false
-                                        controller.applyProfile(profile.id)
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(22.dp))
-
-                    PowerButton(
-                        isProtected = state.isProtected,
-                        isBusy = state.isBusy,
-                        onClick = { controller.toggleProtection() }
-                    )
-
-                    Spacer(Modifier.height(18.dp))
-
-                    // OS & Privilege chip row
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        StatusPill(
-                            text = "${state.os.displayName} ${if (state.isElevated) "(Admin/Root)" else "(Standard)"}",
-                            color = if (state.isElevated) NeonGreen else WhitelistAmber,
-                            icon = Icons.Rounded.LaptopMac
+                        Text(
+                            text = if (state.isProtected) strings.protectedTitle else strings.unprotectedTitle,
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = if (state.isProtected) MaterialTheme.colorScheme.primary else DangerRed
                         )
-                        TextButton(onClick = onNavigateToDns) {
-                            Text(strings.navDns)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (state.isProtected) strings.activeSubtitle else strings.tapToEnable,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(14.dp))
+
+                        val modeText = when (state.settings.protectionMode) {
+                            ProtectionMode.LOCAL_DNS -> {
+                                val endpoint = state.listeningEndpoint.ifBlank {
+                                    "${state.settings.dnsProtocol.label} · ${activeProvider.name}"
+                                }
+                                "Local DNS · $endpoint"
+                            }
+                            ProtectionMode.HOSTS_FILE -> "System Hosts Mode"
+                        }
+                        StatusPill(
+                            text = modeText,
+                            color = if (state.isProtected) MaterialTheme.colorScheme.primary else AccentBlue,
+                            icon = Icons.Rounded.Dns
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Box {
+                            FilledTonalButton(
+                                onClick = { profileMenuOpen = true },
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            ) {
+                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(activeProfile.name, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                            DropdownMenu(
+                                expanded = profileMenuOpen,
+                                onDismissRequest = { profileMenuOpen = false }
+                            ) {
+                                ProtectionProfiles.ALL.forEach { profile ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(profile.name, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    profile.description,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        },
+                                        onClick = {
+                                            profileMenuOpen = false
+                                            controller.applyProfile(profile.id)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(20.dp))
+
+                        PowerButton(
+                            isProtected = state.isProtected,
+                            isBusy = state.isBusy,
+                            onClick = { controller.toggleProtection() }
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusPill(
+                                text = "${state.os.displayName} ${if (state.isElevated) "(Admin/Root)" else "(Standard)"}",
+                                color = if (state.isElevated) NeonGreen else WhitelistAmber,
+                                icon = Icons.Rounded.LaptopMac
+                            )
+                            TextButton(onClick = onNavigateToDns) {
+                                Text(strings.navDns)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
+                            }
                         }
                     }
                 }
             }
 
-            // Right Column: KPI Grid + Block Rate + Quick Protections
-            Column(
-                modifier = Modifier.weight(1.25f),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            @Composable
+            fun StatsAndQuickColumn(modifier: Modifier = Modifier) {
+                Column(
+                    modifier = modifier,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    StatKpiCard(
-                        icon = Icons.Rounded.QueryStats,
-                        iconTint = AccentBlue,
-                        value = formatCompactCount(state.stats.totalQueries),
-                        label = strings.totalQueries,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatKpiCard(
-                        icon = Icons.Rounded.Block,
-                        iconTint = DangerRed,
-                        value = formatCompactCount(state.stats.blockedQueries),
-                        label = strings.blocked,
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatKpiCard(
-                        icon = Icons.Rounded.GppGood,
-                        iconTint = SecurityOrange,
-                        value = formatCompactCount(state.stats.threatsBlocked),
-                        label = strings.threatsBlocked,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                // Block Rate & Filter Rules Card (directly modeled on Hikari Android)
-                HikariCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Spacer(Modifier.width(14.dp))
-                            Column {
+                        StatKpiCard(
+                            icon = Icons.Rounded.QueryStats,
+                            iconTint = AccentBlue,
+                            value = formatCompactCount(state.stats.totalQueries),
+                            label = strings.totalQueries,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatKpiCard(
+                            icon = Icons.Rounded.Block,
+                            iconTint = DangerRed,
+                            value = formatCompactCount(state.stats.blockedQueries),
+                            label = strings.blocked,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatKpiCard(
+                            icon = Icons.Rounded.GppGood,
+                            iconTint = SecurityOrange,
+                            value = formatCompactCount(state.stats.threatsBlocked),
+                            label = strings.threatsBlocked,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    HikariCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Spacer(Modifier.width(14.dp))
+                                Column {
+                                    Text(
+                                        text = strings.blockRate,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = String.format("%.1f%%", state.stats.blockRatePercent),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = strings.blockRate,
+                                    text = strings.filterRules,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = String.format("%.1f%%", state.stats.blockRatePercent),
+                                    text = formatCompactCount(state.stats.activeFilterRules.toLong()),
                                     style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
+                    }
 
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = strings.filterRules,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = formatCompactCount(state.stats.activeFilterRules.toLong()),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                    HikariCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = strings.quickProtections,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SettingToggleRow(
+                            icon = Icons.Rounded.PlayCircle,
+                            iconTint = DangerRed,
+                            title = strings.youtubeAdBlock,
+                            subtitle = strings.youtubeAdBlockDesc,
+                            checked = state.settings.blockYoutubeAds,
+                            onCheckedChange = { checked ->
+                                controller.updateSettings { it.copy(blockYoutubeAds = checked) }
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        )
+                        SettingToggleRow(
+                            icon = Icons.Rounded.Search,
+                            iconTint = AccentBlue,
+                            title = strings.safeSearch,
+                            subtitle = strings.safeSearchDesc,
+                            checked = state.settings.safeSearchEnabled,
+                            onCheckedChange = { checked ->
+                                controller.updateSettings { it.copy(safeSearchEnabled = checked) }
+                            }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        )
+                        SettingToggleRow(
+                            icon = Icons.Rounded.FamilyRestroom,
+                            iconTint = UpstreamDnsPurple,
+                            title = strings.youtubeRestricted,
+                            subtitle = strings.youtubeRestrictedDesc,
+                            checked = state.settings.youtubeRestrictedMode,
+                            onCheckedChange = { checked ->
+                                controller.updateSettings { it.copy(youtubeRestrictedMode = checked) }
+                            }
+                        )
                     }
                 }
+            }
 
-                // Quick Protections Card
-                HikariCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = strings.quickProtections,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    SettingToggleRow(
-                        icon = Icons.Rounded.PlayCircle,
-                        iconTint = DangerRed,
-                        title = strings.youtubeAdBlock,
-                        subtitle = strings.youtubeAdBlockDesc,
-                        checked = state.settings.blockYoutubeAds,
-                        onCheckedChange = { checked ->
-                            controller.updateSettings { it.copy(blockYoutubeAds = checked) }
-                        }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                    )
-                    SettingToggleRow(
-                        icon = Icons.Rounded.Search,
-                        iconTint = AccentBlue,
-                        title = strings.safeSearch,
-                        subtitle = strings.safeSearchDesc,
-                        checked = state.settings.safeSearchEnabled,
-                        onCheckedChange = { checked ->
-                            controller.updateSettings { it.copy(safeSearchEnabled = checked) }
-                        }
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                    )
-                    SettingToggleRow(
-                        icon = Icons.Rounded.FamilyRestroom,
-                        iconTint = UpstreamDnsPurple,
-                        title = strings.youtubeRestricted,
-                        subtitle = strings.youtubeRestrictedDesc,
-                        checked = state.settings.youtubeRestrictedMode,
-                        onCheckedChange = { checked ->
-                            controller.updateSettings { it.copy(youtubeRestrictedMode = checked) }
-                        }
-                    )
+            if (isWide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    HeroCard(modifier = Modifier.weight(1.05f))
+                    StatsAndQuickColumn(modifier = Modifier.weight(1.25f))
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    HeroCard(modifier = Modifier.fillMaxWidth())
+                    StatsAndQuickColumn(modifier = Modifier.fillMaxWidth())
                 }
             }
         }

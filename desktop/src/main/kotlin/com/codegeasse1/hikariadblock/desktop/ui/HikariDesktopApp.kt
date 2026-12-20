@@ -1,11 +1,15 @@
 package com.codegeasse1.hikariadblock.desktop.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -21,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.codegeasse1.hikariadblock.desktop.data.AppController
+import com.codegeasse1.hikariadblock.desktop.ui.components.hikariScrollbarStyle
 import com.codegeasse1.hikariadblock.desktop.ui.screens.*
 import com.codegeasse1.hikariadblock.desktop.ui.theme.DangerRed
 import com.codegeasse1.hikariadblock.desktop.ui.theme.HikariDesktopTheme
@@ -43,6 +48,7 @@ fun HikariDesktopApp(controller: AppController) {
     val strings = remember(state.settings.language) { stringsFor(state.settings.language) }
     var destination by remember { mutableStateOf(DesktopDestination.HOME) }
     val clipboard = LocalClipboardManager.current
+    val sidebarScroll = rememberScrollState()
 
     HikariDesktopTheme(
         themeMode = state.settings.themeMode,
@@ -53,97 +59,109 @@ fun HikariDesktopApp(controller: AppController) {
             color = MaterialTheme.colorScheme.background
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
-                // Left Sidebar Navigation (laptop-native ergonomic layout)
+                // Left Sidebar Navigation (scrollable so all items remain accessible on compact laptops)
                 Surface(
-                    modifier = Modifier.width(236.dp).fillMaxHeight(),
+                    modifier = Modifier.width(228.dp).fillMaxHeight(),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(16.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxSize().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            // Brand Header
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        // Brand Header
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Shield,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column {
-                                    Text(
-                                        text = "Hikari AdBlock",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "Desktop · ${state.os.displayName}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
+                            Column {
+                                Text(
+                                    text = "Hikari AdBlock",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Desktop · ${state.os.displayName}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
 
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 8.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                            )
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        )
 
-                            SidebarItem(
-                                label = strings.navHome,
-                                icon = Icons.Rounded.Home,
-                                selected = destination == DesktopDestination.HOME,
-                                onClick = { destination = DesktopDestination.HOME }
-                            )
-                            SidebarItem(
-                                label = strings.navFilters,
-                                icon = Icons.Rounded.FilterList,
-                                selected = destination == DesktopDestination.FILTERS,
-                                onClick = { destination = DesktopDestination.FILTERS }
-                            )
-                            SidebarItem(
-                                label = strings.navDomains,
-                                icon = Icons.Rounded.Rule,
-                                selected = destination == DesktopDestination.DOMAINS,
-                                onClick = { destination = DesktopDestination.DOMAINS }
-                            )
-                            SidebarItem(
-                                label = strings.navLogs,
-                                icon = Icons.Rounded.History,
-                                selected = destination == DesktopDestination.LOGS,
-                                onClick = { destination = DesktopDestination.LOGS }
-                            )
-                            SidebarItem(
-                                label = strings.navStats,
-                                icon = Icons.Rounded.BarChart,
-                                selected = destination == DesktopDestination.STATS,
-                                onClick = { destination = DesktopDestination.STATS }
-                            )
-                            SidebarItem(
-                                label = strings.navDns,
-                                icon = Icons.Rounded.Dns,
-                                selected = destination == DesktopDestination.DNS,
-                                onClick = { destination = DesktopDestination.DNS }
-                            )
-                            SidebarItem(
-                                label = strings.navSettings,
-                                icon = Icons.Rounded.Settings,
-                                selected = destination == DesktopDestination.SETTINGS,
-                                onClick = { destination = DesktopDestination.SETTINGS }
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(sidebarScroll)
+                                    .padding(end = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                SidebarItem(
+                                    label = strings.navHome,
+                                    icon = Icons.Rounded.Home,
+                                    selected = destination == DesktopDestination.HOME,
+                                    onClick = { destination = DesktopDestination.HOME }
+                                )
+                                SidebarItem(
+                                    label = strings.navFilters,
+                                    icon = Icons.Rounded.FilterList,
+                                    selected = destination == DesktopDestination.FILTERS,
+                                    onClick = { destination = DesktopDestination.FILTERS }
+                                )
+                                SidebarItem(
+                                    label = strings.navDomains,
+                                    icon = Icons.Rounded.Rule,
+                                    selected = destination == DesktopDestination.DOMAINS,
+                                    onClick = { destination = DesktopDestination.DOMAINS }
+                                )
+                                SidebarItem(
+                                    label = strings.navLogs,
+                                    icon = Icons.Rounded.History,
+                                    selected = destination == DesktopDestination.LOGS,
+                                    onClick = { destination = DesktopDestination.LOGS }
+                                )
+                                SidebarItem(
+                                    label = strings.navStats,
+                                    icon = Icons.Rounded.BarChart,
+                                    selected = destination == DesktopDestination.STATS,
+                                    onClick = { destination = DesktopDestination.STATS }
+                                )
+                                SidebarItem(
+                                    label = strings.navDns,
+                                    icon = Icons.Rounded.Dns,
+                                    selected = destination == DesktopDestination.DNS,
+                                    onClick = { destination = DesktopDestination.DNS }
+                                )
+                                SidebarItem(
+                                    label = strings.navSettings,
+                                    icon = Icons.Rounded.Settings,
+                                    selected = destination == DesktopDestination.SETTINGS,
+                                    onClick = { destination = DesktopDestination.SETTINGS }
+                                )
+                            }
+                            VerticalScrollbar(
+                                adapter = rememberScrollbarAdapter(sidebarScroll),
+                                style = hikariScrollbarStyle(),
+                                modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
                             )
                         }
 

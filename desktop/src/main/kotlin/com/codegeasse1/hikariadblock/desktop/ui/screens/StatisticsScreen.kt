@@ -16,6 +16,7 @@ import com.codegeasse1.hikariadblock.desktop.data.AppController
 import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.BlockReason
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.HourlyBarChart
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatKpiCard
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatusPill
@@ -29,16 +30,9 @@ fun StatisticsScreen(
     strings: UiStrings,
     controller: AppController
 ) {
-    val scroll = rememberScrollState()
     val stats = state.stats
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
+    HikariScrollableColumn {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

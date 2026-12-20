@@ -17,6 +17,7 @@ import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.FilterCategory
 import com.codegeasse1.hikariadblock.desktop.model.FilterListItem
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableLazyColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatusPill
 import com.codegeasse1.hikariadblock.desktop.ui.theme.AccentBlue
 import com.codegeasse1.hikariadblock.desktop.ui.theme.DangerRed
@@ -24,6 +25,7 @@ import com.codegeasse1.hikariadblock.desktop.ui.theme.SecurityOrange
 import com.codegeasse1.hikariadblock.desktop.util.UiStrings
 import com.codegeasse1.hikariadblock.desktop.util.formatCompactCount
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilterSetsScreen(
     state: AppUiState,
@@ -48,14 +50,14 @@ fun FilterSetsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header Row
-        Row(
+        // Header Row (wraps cleanly on compact laptops)
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column {
                 Text(
@@ -105,9 +107,9 @@ fun FilterSetsScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        HikariScrollableLazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalSpacing = 12.dp
         ) {
             if (adLists.isNotEmpty()) {
                 item {

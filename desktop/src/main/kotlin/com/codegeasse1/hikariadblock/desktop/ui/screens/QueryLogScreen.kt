@@ -17,6 +17,7 @@ import com.codegeasse1.hikariadblock.desktop.data.AppController
 import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.BlockReason
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableLazyColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatusPill
 import com.codegeasse1.hikariadblock.desktop.ui.theme.*
 import com.codegeasse1.hikariadblock.desktop.util.UiStrings
@@ -26,6 +27,7 @@ import java.time.format.DateTimeFormatter
 
 private enum class LogFilter { ALL, BLOCKED, ALLOWED, THREATS }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QueryLogScreen(
     state: AppUiState,
@@ -59,8 +61,8 @@ fun QueryLogScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -113,7 +115,8 @@ fun QueryLogScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         StatusPill(
                             text = if (res.isBlocked) "BLOCKED" else "ALLOWED",
@@ -122,13 +125,17 @@ fun QueryLogScreen(
                         Text(
                             text = res.domain,
                             fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (res.matchedList.isNotBlank()) {
                             Text(
                                 text = "· ${res.matchedList}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -154,10 +161,10 @@ fun QueryLogScreen(
         }
 
         // Search & Filter Bar
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedTextField(
                 value = search,
@@ -165,7 +172,7 @@ fun QueryLogScreen(
                 placeholder = { Text("Filter domain or list...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.widthIn(min = 240.dp).weight(1f, fill = true)
             )
             FilterChip(
                 selected = activeFilter == LogFilter.ALL,
@@ -190,17 +197,19 @@ fun QueryLogScreen(
         }
 
         if (filteredLogs.isEmpty()) {
-            HikariCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = strings.noLogsYet,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                HikariCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = strings.noLogsYet,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            HikariScrollableLazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalSpacing = 8.dp
             ) {
                 items(filteredLogs, key = { it.id }) { entry ->
                     val statusColor = when {

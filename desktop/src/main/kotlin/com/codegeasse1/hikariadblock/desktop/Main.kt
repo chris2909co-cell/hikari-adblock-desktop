@@ -14,6 +14,7 @@ import com.codegeasse1.hikariadblock.desktop.ui.HikariDesktopApp
 import com.codegeasse1.hikariadblock.desktop.ui.theme.DangerRed
 import com.codegeasse1.hikariadblock.desktop.ui.theme.NeonGreen
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.awt.SystemTray
 
 fun main() = application {
@@ -82,8 +83,18 @@ fun main() = application {
     }
 
     if (isWindowVisible) {
+        val initialSize = remember {
+            try {
+                val bounds = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+                val w = (bounds.width - 48).coerceIn(760, 1120)
+                val h = (bounds.height - 48).coerceIn(520, 720)
+                DpSize(w.dp, h.dp)
+            } catch (_: Throwable) {
+                DpSize(1024.dp, 680.dp)
+            }
+        }
         val windowState = rememberWindowState(
-            size = DpSize(1180.dp, 780.dp),
+            size = initialSize,
             position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)
         )
 
@@ -101,7 +112,7 @@ fun main() = application {
             icon = appIcon
         ) {
             LaunchedEffect(Unit) {
-                window.minimumSize = Dimension(960, 640)
+                window.minimumSize = Dimension(760, 500)
             }
             HikariDesktopApp(controller)
         }

@@ -22,17 +22,18 @@ import com.codegeasse1.hikariadblock.desktop.data.AppUiState
 import com.codegeasse1.hikariadblock.desktop.model.*
 import com.codegeasse1.hikariadblock.desktop.system.SystemIntegrator
 import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariScrollableColumn
 import com.codegeasse1.hikariadblock.desktop.ui.components.StatusPill
 import com.codegeasse1.hikariadblock.desktop.ui.theme.*
 import com.codegeasse1.hikariadblock.desktop.util.UiStrings
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DnsSystemScreen(
     state: AppUiState,
     strings: UiStrings,
     controller: AppController
 ) {
-    val scroll = rememberScrollState()
     val clipboard = LocalClipboardManager.current
     val settings = state.settings
     var portInput by remember(settings.listenPort) { mutableStateOf(settings.listenPort.toString()) }
@@ -40,13 +41,7 @@ fun DnsSystemScreen(
     var customDoh by remember(settings.customDohUrl) { mutableStateOf(settings.customDohUrl) }
     var customDot by remember(settings.customDotHost) { mutableStateOf(settings.customDotHost) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
+    HikariScrollableColumn {
         Text(
             text = strings.dnsSystemTitle,
             style = MaterialTheme.typography.headlineMedium,
@@ -317,10 +312,11 @@ fun DnsSystemScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Action Buttons
-            Row(
+            // Action Buttons (wraps gracefully on narrower screens)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(onClick = { controller.applySystemDnsNow() }) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -345,12 +341,12 @@ fun DnsSystemScreen(
             )
 
             // Hosts File Section
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.widthIn(min = 260.dp)) {
                     Text(
                         text = "System Hosts File: ${state.hostsStatus.hostsFilePath}",
                         fontWeight = FontWeight.SemiBold,
@@ -380,7 +376,7 @@ fun DnsSystemScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            // Copyable OS command card (always helpful when user runs unprivileged)
+            // Copyable OS command card
             val manualCmd = SystemIntegrator.getManualEnableDnsCommand(settings.listenAddress)
             Surface(
                 shape = RoundedCornerShape(12.dp),
