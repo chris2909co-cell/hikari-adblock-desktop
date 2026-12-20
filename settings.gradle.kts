@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "hikari-adblock"
 include(":app")
+include(":desktop")

@@ -1,0 +1,98 @@
+name: Build Hikari AdBlock Desktop
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Create GitHub Release with desktop installers'
+        required: false
+        default: false
+        type: boolean
+      tag:
+        description: 'Release tag (e.g. desktop-v1.0.0)'
+        required: false
+        default: 'desktop-v1.0.0'
+        type: string
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run desktop unit tests
+        run: ./gradlew :desktop:test --no-daemon
+
+  package:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+            task: ":desktop:packageMsi :desktop:packageUberJarForCurrentOS"
+            artifacts: |
+              desktop/build/compose/binaries/main/msi/*.msi
+              desktop/build/compose/jars/*.jar
+          - os: macos-latest
+            name: macos
+            task: ":desktop:packageDmg :desktop:packageUberJarForCurrentOS"
+            artifacts: |
+              desktop/build/compose/binaries/main/dmg/*.dmg
+              desktop/build/compose/jars/*.jar
+          - os: ubuntu-latest
+            name: linux
+            task: ":desktop:packageDeb :desktop:packageUberJarForCurrentOS"
+            artifacts: |
+              desktop/build/compose/binaries/main/deb/*.deb
+              desktop/build/compose/jars/*.jar
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Package native installer (${{ matrix.name }})
+        run: ./gradlew ${{ matrix.task }} --no-daemon
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hikari-adblock-desktop-${{ matrix.name }}
+          path: ${{ matrix.artifacts }}
+
+  release:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all desktop artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: "Hikari AdBlock Desktop ${{ inputs.tag }}"
+          files: release-artifacts/**/*

@@ -126,6 +126,18 @@ GOFLAGS=-buildvcs=false gomobile bind -target=android -androidapi 24 -trimpath \
 * a manual `workflow_dispatch` run with the **release** checkbox creates a GitHub Release
   with an APK signed by a CI-generated keystore.
 
+## 💻 Desktop / Laptop Version (Windows, macOS & Linux)
+
+A cross-platform **Kotlin + Compose Multiplatform Desktop** version lives in the [`:desktop`](desktop/README.md) module:
+
+```bash
+./gradlew :desktop:run                       # Launch Hikari AdBlock Desktop
+./gradlew :desktop:test                      # Run desktop DNS & filter unit tests
+./gradlew :desktop:packageUberJarForCurrentOS # Build standalone runnable JAR
+```
+
+See [`desktop/README.md`](desktop/README.md) for Windows (`.msi`), macOS (`.dmg`), and Linux (`.deb` / `.AppImage`) packaging instructions.
+
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE).

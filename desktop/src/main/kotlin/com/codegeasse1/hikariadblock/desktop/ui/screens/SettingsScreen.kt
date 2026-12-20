@@ -1,0 +1,292 @@
+package com.codegeasse1.hikariadblock.desktop.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.codegeasse1.hikariadblock.desktop.data.AppController
+import com.codegeasse1.hikariadblock.desktop.data.AppUiState
+import com.codegeasse1.hikariadblock.desktop.model.AppLanguage
+import com.codegeasse1.hikariadblock.desktop.model.ProtectionProfiles
+import com.codegeasse1.hikariadblock.desktop.ui.components.HikariCard
+import com.codegeasse1.hikariadblock.desktop.ui.components.SettingToggleRow
+import com.codegeasse1.hikariadblock.desktop.ui.theme.*
+import com.codegeasse1.hikariadblock.desktop.util.UiStrings
+
+@Composable
+fun SettingsScreen(
+    state: AppUiState,
+    strings: UiStrings,
+    controller: AppController
+) {
+    val scroll = rememberScrollState()
+    val settings = state.settings
+    var showImportDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Text(
+            text = strings.settingsTitle,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+
+        // Protection Profiles
+        HikariCard(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = strings.profilesTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ProtectionProfiles.ALL.forEach { profile ->
+                    val selected = settings.activeProfileId == profile.id
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable { controller.applyProfile(profile.id) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(
+                            1.5.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Text(
+                                text = profile.name,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = profile.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Behavior & Protection Settings
+        HikariCard(modifier = Modifier.fillMaxWidth()) {
+            SettingToggleRow(
+                icon = Icons.Rounded.PowerSettingsNew,
+                iconTint = MaterialTheme.colorScheme.primary,
+                title = strings.autoStartTitle,
+                subtitle = strings.autoStartDesc,
+                checked = settings.autoStartProtection,
+                onCheckedChange = { checked ->
+                    controller.updateSettings { it.copy(autoStartProtection = checked) }
+                }
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+            )
+            SettingToggleRow(
+                icon = Icons.Rounded.LaptopMac,
+                iconTint = AccentBlue,
+                title = strings.minimizeTrayTitle,
+                subtitle = strings.minimizeTrayDesc,
+                checked = settings.minimizeToTray,
+                onCheckedChange = { checked ->
+                    controller.updateSettings { it.copy(minimizeToTray = checked) }
+                }
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+            )
+            SettingToggleRow(
+                icon = Icons.Rounded.History,
+                iconTint = SecurityOrange,
+                title = strings.recordLogsTitle,
+                subtitle = strings.recordLogsDesc,
+                checked = settings.recordLogs,
+                onCheckedChange = { checked ->
+                    controller.updateSettings { it.copy(recordLogs = checked) }
+                }
+            )
+        }
+
+        // Appearance & Language
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            HikariCard(modifier = Modifier.weight(1.2f)) {
+                Text(
+                    text = strings.appearanceTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(
+                        selected = settings.themeMode == "dark",
+                        onClick = { controller.updateSettings { it.copy(themeMode = "dark") } },
+                        label = { Text("Dark") },
+                        leadingIcon = { Icon(Icons.Rounded.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    )
+                    FilterChip(
+                        selected = settings.themeMode == "light",
+                        onClick = { controller.updateSettings { it.copy(themeMode = "light") } },
+                        label = { Text("Light") },
+                        leadingIcon = { Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AccentPresets.forEach { preset ->
+                        val isSelected = settings.accentColor == preset.key
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(preset.primary)
+                                .border(
+                                    width = if (isSelected) 3.dp else 1.dp,
+                                    color = if (isSelected) Color.White else Color.Transparent,
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    controller.updateSettings { it.copy(accentColor = preset.key) }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = preset.label,
+                                    tint = Color.Black,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            HikariCard(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.languageTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = settings.language == lang,
+                            onClick = { controller.updateSettings { it.copy(language = lang) } },
+                            label = { Text(lang.displayName) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = strings.backupTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { controller.exportBackupToFile() }) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings.exportBackup)
+                    }
+                    OutlinedButton(onClick = { showImportDialog = true }) {
+                        Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings.importBackup)
+                    }
+                }
+            }
+        }
+
+        // About Footer
+        HikariCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Hikari AdBlock Desktop v1.0.0",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Open-source cross-platform ad, tracker & malware blocker (Kotlin + Compose Multiplatform · GPL-3.0)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = "Windows · macOS · Linux",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+
+    if (showImportDialog) {
+        var jsonInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showImportDialog = false },
+            title = { Text(strings.importBackup) },
+            text = {
+                OutlinedTextField(
+                    value = jsonInput,
+                    onValueChange = { jsonInput = it },
+                    placeholder = { Text("Paste exported Hikari backup JSON here...") },
+                    minLines = 6,
+                    maxLines = 12,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    controller.importBackupFromJson(jsonInput)
+                    showImportDialog = false
+                }) {
+                    Text("Import")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}

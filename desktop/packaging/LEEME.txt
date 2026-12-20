@@ -1,0 +1,23 @@
+Hikari AdBlock Desktop v1.0.0 — Paquete Universal (Windows · macOS · Linux)
+===========================================================================
+
+Requisito: Java 21 (Temurin / OpenJDK 21) -> https://adoptium.net/temurin/releases/?version=21
+
+1. WINDOWS:
+   - Descomprime este archivo ZIP.
+   - Haz doble clic en "Instalar-Windows.bat".
+   - Crea accesos directos en tu Escritorio y Menú Inicio.
+   - Para usar el puerto DNS 53 automático y configurar el DNS de Windows,
+     abre "%LOCALAPPDATA%\HikariAdBlock\Ejecutar-Admin.bat" (como Administrador).
+
+2. macOS (Intel y Apple Silicon M1/M2/M3/M4):
+   - Descomprime este archivo ZIP.
+   - Haz doble clic en "Instalar-macOS.command" (o en Terminal: bash Instalar-macOS.command).
+
+3. LINUX:
+   - Descomprime este archivo ZIP.
+   - Ejecuta: bash instalar-linux.sh
+   - (También puedes instalar el paquete nativo .deb que no requiere Java externo).
+
+Ejecución directa en cualquier sistema:
+   java -jar Hikari-AdBlock-Desktop-1.0.0.jar
