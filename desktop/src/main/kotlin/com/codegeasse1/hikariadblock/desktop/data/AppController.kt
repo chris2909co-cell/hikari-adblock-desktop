@@ -2,6 +2,7 @@ package com.codegeasse1.hikariadblock.desktop.data
 
 import com.codegeasse1.hikariadblock.desktop.engine.DesktopFilterEngine
 import com.codegeasse1.hikariadblock.desktop.engine.LocalDnsServer
+import com.codegeasse1.hikariadblock.desktop.engine.LocalHttpProxyServer
 import com.codegeasse1.hikariadblock.desktop.engine.UpstreamDnsClient
 import com.codegeasse1.hikariadblock.desktop.model.*
 import com.codegeasse1.hikariadblock.desktop.system.DesktopOs
@@ -37,6 +38,7 @@ data class AppUiState(
     val manualCommandHint: String? = null,
     val listeningEndpoint: String = "",
     val systemDnsConfigured: Boolean = false,
+    val userProxyConfigured: Boolean = false,
     val os: DesktopOs = SystemIntegrator.currentOs,
     val isElevated: Boolean = false,
     val hostsStatus: HostsStatus = HostsStatus(SystemIntegrator.getHostsFile().absolutePath, false, 0, false),
@@ -51,8 +53,10 @@ data class AppUiState(
 )
 
 /**
- * Central desktop application controller connecting persistent storage,
- * the live DNS/filter engine, OS integration, and Compose UI state.
+ * Controlador principal de Hikari AdBlock para Windows/Escritorio.
+ *
+ * Por defecto usa [LocalHttpProxyServer] + Proxy de usuario de Windows (`HKCU`),
+ * lo que funciona **sin permisos de Administrador, sin root y sin tocar archivos del sistema**.
  */
 class AppController(
     private val store: DesktopStore = DesktopStore(SystemIntegrator.getAppDataDir())
@@ -64,10 +68,15 @@ class AppController(
     private val recentLogs = CopyOnWriteArrayList<DnsLogEntry>()
     private val hourFormatter = DateTimeFormatter.ofPattern("HH:00").withZone(ZoneId.systemDefault())
 
+    private val proxyServer = LocalHttpProxyServer(
+        filterEngine = filterEngine,
+        onRequestProcessed = ::onTrafficEvent
+    )
+
     private val dnsServer = LocalDnsServer(
         filterEngine = filterEngine,
         upstreamClient = upstreamClient,
-        onQueryProcessed = ::onDnsQueryProcessed
+        onQueryProcessed = ::onTrafficEvent
     )
 
     private val _uiState = MutableStateFlow(AppUiState())
@@ -104,8 +113,13 @@ class AppController(
 
         scope.launch {
             rebuildFilterSnapshot()
+            // Si aún no hay ninguna lista descargada en caché, descargarlas en segundo plano automáticamente
+            val enabledLists = loaded.filterLists.filter { it.isEnabled }
+            if (enabledLists.isNotEmpty() && enabledLists.none { filterEngine.hasCachedFilter(it.id) }) {
+                updateAllFilters(silent = true)
+            }
             if (loaded.settings.autoStartProtection) {
-                toggleProtection()
+                startProtection()
             }
         }
     }
@@ -128,77 +142,110 @@ class AppController(
             val settings = _uiState.value.settings
             syncEngineRuntimeConfig(settings)
 
-            if (settings.protectionMode == ProtectionMode.HOSTS_FILE) {
-                val domains = filterEngine.getBlockedDomainsForHosts()
-                val res = SystemIntegrator.applyHostsFile(domains)
-                val updatedHosts = SystemIntegrator.inspectHostsStatus()
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        isProtected = res.success || updatedHosts.isApplied,
-                        hostsStatus = updatedHosts,
-                        listeningEndpoint = if (res.success) "Hosts (${domains.size})" else "",
-                        statusMessage = if (res.success) res.message else null,
-                        errorBanner = if (!res.success) res.message else null,
-                        manualCommandHint = res.manualCommand
-                    )
+            when (settings.protectionMode) {
+                ProtectionMode.WINDOWS_PROXY -> {
+                    val startRes = proxyServer.start("127.0.0.1", settings.proxyPort)
+                    if (startRes.isFailure) {
+                        val err = startRes.exceptionOrNull()?.message ?: "Error desconocido"
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isProtected = false,
+                                errorBanner = "No se pudo iniciar el proxy local de bloqueo: $err"
+                            )
+                        }
+                        return@launch
+                    }
+                    val boundPort = startRes.getOrThrow()
+                    val proxyRes = SystemIntegrator.applyUserProxy("127.0.0.1", boundPort)
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            isProtected = true,
+                            userProxyConfigured = proxyRes.success,
+                            listeningEndpoint = "127.0.0.1:$boundPort",
+                            statusMessage = if (proxyRes.success) {
+                                "Protección activa en Windows (127.0.0.1:$boundPort). No requirió permisos de administrador."
+                            } else {
+                                proxyRes.message
+                            },
+                            errorBanner = null,
+                            manualCommandHint = null
+                        )
+                    }
                 }
-                return@launch
-            }
 
-            // Local DNS mode
-            var startResult = dnsServer.start(settings.listenAddress, settings.listenPort)
-            var fallbackNotice: String? = null
-
-            // If port 53 failed (usually permission denied without Admin/root), automatically try 15353
-            if (startResult.isFailure && settings.listenPort == 53) {
-                val altResult = dnsServer.start(settings.listenAddress, 15353)
-                if (altResult.isSuccess) {
-                    startResult = altResult
-                    fallbackNotice = "Port 53 requires Admin/root privileges — started local DNS on ${settings.listenAddress}:15353."
+                ProtectionMode.HOSTS_FILE -> {
+                    val domains = filterEngine.getBlockedDomainsForHosts()
+                    val res = SystemIntegrator.applyHostsFile(domains)
+                    val updatedHosts = SystemIntegrator.inspectHostsStatus()
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            isProtected = res.success || updatedHosts.isApplied,
+                            hostsStatus = updatedHosts,
+                            listeningEndpoint = if (res.success) "Hosts (${domains.size})" else "",
+                            statusMessage = if (res.success) res.message else null,
+                            errorBanner = if (!res.success) res.message else null,
+                            manualCommandHint = res.manualCommand
+                        )
+                    }
                 }
-            }
 
-            if (startResult.isFailure) {
-                val err = startResult.exceptionOrNull()?.message ?: "Failed to bind DNS port"
-                _uiState.update {
-                    it.copy(
-                        isBusy = false,
-                        isProtected = false,
-                        errorBanner = "Could not start local DNS server: $err"
-                    )
+                ProtectionMode.LOCAL_DNS -> {
+                    var startResult = dnsServer.start(settings.listenAddress, settings.listenPort)
+                    var fallbackNotice: String? = null
+
+                    if (startResult.isFailure && settings.listenPort == 53) {
+                        val altResult = dnsServer.start(settings.listenAddress, 15353)
+                        if (altResult.isSuccess) {
+                            startResult = altResult
+                            fallbackNotice = "El puerto 53 requiere Administrador — iniciado en ${settings.listenAddress}:15353. Para evitar permisos de Administrador, usa el modo Proxy Local de Windows."
+                        }
+                    }
+
+                    if (startResult.isFailure) {
+                        val err = startResult.exceptionOrNull()?.message ?: "No se pudo abrir el puerto DNS"
+                        _uiState.update {
+                            it.copy(
+                                isBusy = false,
+                                isProtected = false,
+                                errorBanner = "No se pudo iniciar el servidor DNS local: $err"
+                            )
+                        }
+                        return@launch
+                    }
+
+                    val boundPort = startResult.getOrThrow()
+                    var sysConfigured = false
+                    var sysHint: String? = null
+                    var sysMsg = fallbackNotice
+
+                    if (settings.autoConfigureSystemDns && boundPort == 53) {
+                        val sysRes = SystemIntegrator.applySystemDns(settings.listenAddress)
+                        sysConfigured = sysRes.success
+                        if (sysRes.success) {
+                            sysMsg = sysRes.message
+                        } else {
+                            sysHint = sysRes.manualCommand
+                            sysMsg = "${sysRes.message} DNS local escuchando en ${settings.listenAddress}:53."
+                        }
+                    } else if (boundPort != 53 && fallbackNotice != null) {
+                        sysHint = SystemIntegrator.getManualEnableDnsCommand(settings.listenAddress)
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            isBusy = false,
+                            isProtected = true,
+                            listeningEndpoint = "${settings.listenAddress}:$boundPort",
+                            systemDnsConfigured = sysConfigured,
+                            statusMessage = if (sysHint == null) (sysMsg ?: "Protección DNS activa en ${settings.listenAddress}:$boundPort") else null,
+                            errorBanner = if (sysHint != null) sysMsg else null,
+                            manualCommandHint = sysHint
+                        )
+                    }
                 }
-                return@launch
-            }
-
-            val boundPort = startResult.getOrThrow()
-            var sysConfigured = false
-            var sysHint: String? = null
-            var sysMsg = fallbackNotice
-
-            if (settings.autoConfigureSystemDns && boundPort == 53) {
-                val sysRes = SystemIntegrator.applySystemDns(settings.listenAddress)
-                sysConfigured = sysRes.success
-                if (sysRes.success) {
-                    sysMsg = sysRes.message
-                } else {
-                    sysHint = sysRes.manualCommand
-                    sysMsg = "${sysRes.message} Local DNS is listening on ${settings.listenAddress}:53."
-                }
-            } else if (boundPort != 53 && fallbackNotice != null) {
-                sysHint = SystemIntegrator.getManualEnableDnsCommand(settings.listenAddress)
-            }
-
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    isProtected = true,
-                    listeningEndpoint = "${settings.listenAddress}:$boundPort",
-                    systemDnsConfigured = sysConfigured,
-                    statusMessage = if (sysHint == null) (sysMsg ?: "Protection active on ${settings.listenAddress}:$boundPort") else null,
-                    errorBanner = if (sysHint != null) sysMsg else null,
-                    manualCommandHint = sysHint
-                )
             }
         }
     }
@@ -206,15 +253,22 @@ class AppController(
     fun stopProtection() {
         scope.launch {
             _uiState.update { it.copy(isBusy = true, errorBanner = null, manualCommandHint = null) }
-            val wasSystemConfigured = _uiState.value.systemDnsConfigured
+            val wasUserProxy = _uiState.value.userProxyConfigured
+            val wasSystemDns = _uiState.value.systemDnsConfigured
             val mode = _uiState.value.settings.protectionMode
 
+            if (proxyServer.isRunning) {
+                proxyServer.stop()
+            }
             if (dnsServer.isRunning) {
                 dnsServer.stop()
             }
 
-            var message = "Protection paused."
-            if (wasSystemConfigured) {
+            var message = "Protección pausada."
+            if (wasUserProxy) {
+                val res = SystemIntegrator.restoreUserProxy()
+                message = res.message
+            } else if (wasSystemDns) {
                 val res = SystemIntegrator.restoreSystemDns()
                 message = res.message
             } else if (mode == ProtectionMode.HOSTS_FILE) {
@@ -227,6 +281,7 @@ class AppController(
                     isBusy = false,
                     isProtected = false,
                     listeningEndpoint = "",
+                    userProxyConfigured = false,
                     systemDnsConfigured = false,
                     hostsStatus = SystemIntegrator.inspectHostsStatus(),
                     statusMessage = message
@@ -236,11 +291,20 @@ class AppController(
     }
 
     /**
-     * Called on JVM shutdown to make sure we never leave the user's system DNS pointing to a dead server.
+     * Se ejecuta al cerrar la app o terminar el proceso para restaurar siempre
+     * la conexión normal de Windows y nunca dejar un proxy o DNS apuntando a un servidor cerrado.
      */
     fun shutdownCleanly() {
+        if (proxyServer.isRunning) {
+            proxyServer.stop()
+        }
         if (dnsServer.isRunning) {
             dnsServer.stop()
+        }
+        if (_uiState.value.userProxyConfigured) {
+            runBlocking {
+                SystemIntegrator.restoreUserProxy()
+            }
         }
         if (_uiState.value.systemDnsConfigured) {
             runBlocking {
@@ -251,7 +315,7 @@ class AppController(
         scope.cancel()
     }
 
-    // ─── Filter Lists ─────────────────────────────────────────────────────
+    // ─── Listas de filtros ────────────────────────────────────────────────
 
     fun toggleFilterList(id: String, enabled: Boolean) {
         val updated = _uiState.value.filterLists.map {
@@ -280,14 +344,14 @@ class AppController(
         val cleanName = name.trim()
         val cleanUrl = url.trim()
         if (cleanName.isEmpty() || (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://"))) {
-            _uiState.update { it.copy(errorBanner = "Please enter a valid filter name and http(s) URL.") }
+            _uiState.update { it.copy(errorBanner = "Ingresa un nombre válido y una URL que empiece con http:// o https://.") }
             return
         }
         val item = FilterListItem(
             id = "custom_${UUID.randomUUID().toString().take(8)}",
             name = cleanName,
             url = cleanUrl,
-            description = description.trim().ifEmpty { "Custom filter list" },
+            description = description.trim().ifEmpty { "Lista personalizada" },
             isEnabled = true,
             isBuiltIn = false,
             category = category
@@ -320,33 +384,31 @@ class AppController(
                 _uiState.update {
                     it.copy(
                         isUpdatingFilters = false,
-                        statusMessage = "${target.name} updated ($count domains)."
+                        statusMessage = "${target.name} actualizada ($count dominios)."
                     )
                 }
             } else {
                 _uiState.update {
                     it.copy(
                         isUpdatingFilters = false,
-                        errorBanner = "Failed to download ${target.name}: ${res.exceptionOrNull()?.message}"
+                        errorBanner = "No se pudo descargar ${target.name}: ${res.exceptionOrNull()?.message}"
                     )
                 }
             }
         }
     }
 
-    fun updateAllFilters() {
+    fun updateAllFilters(silent: Boolean = false) {
         scope.launch {
             _uiState.update { it.copy(isUpdatingFilters = true, errorBanner = null) }
 
-            // First sync Hikari's remote catalog from GitHub
             val synced = filterEngine.syncRemoteCatalog(_uiState.value.filterLists)
-            var currentLists = synced.getOrElse { _uiState.value.filterLists }
+            val currentLists = synced.getOrElse { _uiState.value.filterLists }
             if (synced.isSuccess) {
                 updatePersistent(persistentState.copy(filterLists = currentLists))
             }
 
             var updatedCount = 0
-            var totalDomains = 0
             val mutable = currentLists.toMutableList()
             for (i in mutable.indices) {
                 val item = mutable[i]
@@ -356,7 +418,6 @@ class AppController(
                     val count = res.getOrThrow()
                     mutable[i] = item.copy(domainCount = count, lastUpdated = System.currentTimeMillis())
                     updatedCount++
-                    totalDomains += count
                 }
             }
 
@@ -365,18 +426,18 @@ class AppController(
             _uiState.update {
                 it.copy(
                     isUpdatingFilters = false,
-                    statusMessage = "Updated $updatedCount enabled filter list(s) — $activeUnique unique rules active."
+                    statusMessage = if (silent) it.statusMessage else "Se actualizaron $updatedCount lista(s) — $activeUnique reglas únicas activas."
                 )
             }
         }
     }
 
-    // ─── Domain Rules & Custom Adblock Rules ──────────────────────────────
+    // ─── Reglas de dominio y Adblock ──────────────────────────────────────
 
     fun addWhitelistDomain(raw: String) {
         val domain = DomainSanitizer.sanitizeDomain(raw)
         if (domain.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = "Invalid domain: $raw") }
+            _uiState.update { it.copy(errorBanner = "Dominio no válido: $raw") }
             return
         }
         val current = _uiState.value.whitelist
@@ -386,7 +447,7 @@ class AppController(
         updatePersistent(persistentState.copy(whitelist = updatedWhitelist, blocklist = updatedBlocklist))
         scope.launch {
             rebuildFilterSnapshot()
-            _uiState.update { it.copy(statusMessage = "Allowed $domain (instant).") }
+            _uiState.update { it.copy(statusMessage = "Permitido al instante: $domain") }
         }
     }
 
@@ -399,7 +460,7 @@ class AppController(
     fun addBlocklistDomain(raw: String) {
         val domain = DomainSanitizer.sanitizeDomain(raw)
         if (domain.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = "Invalid domain: $raw") }
+            _uiState.update { it.copy(errorBanner = "Dominio no válido: $raw") }
             return
         }
         val current = _uiState.value.blocklist
@@ -409,7 +470,7 @@ class AppController(
         updatePersistent(persistentState.copy(blocklist = updatedBlocklist, whitelist = updatedWhitelist))
         scope.launch {
             rebuildFilterSnapshot()
-            _uiState.update { it.copy(statusMessage = "Blocked $domain (instant).") }
+            _uiState.update { it.copy(statusMessage = "Bloqueado al instante: $domain") }
         }
     }
 
@@ -422,7 +483,7 @@ class AppController(
     fun addCustomRule(rawText: String) {
         val parsed = CustomRuleParser.parseRules(rawText)
         if (parsed.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = "No valid Adblock/DNS rules found.") }
+            _uiState.update { it.copy(errorBanner = "No se encontraron reglas válidas.") }
             return
         }
         val existingRules = _uiState.value.customRules.map { it.rule }.toSet()
@@ -431,7 +492,7 @@ class AppController(
         updatePersistent(persistentState.copy(customRules = updated))
         scope.launch {
             rebuildFilterSnapshot()
-            _uiState.update { it.copy(statusMessage = "Added ${newRules.size} custom rule(s).") }
+            _uiState.update { it.copy(statusMessage = "Se añadieron ${newRules.size} regla(s) personalizada(s).") }
         }
     }
 
@@ -449,15 +510,12 @@ class AppController(
         scope.launch { rebuildFilterSnapshot() }
     }
 
-    fun exportCustomRulesText(): String =
-        _uiState.value.customRules.joinToString("\n") { it.rule }
-
-    // ─── Domain Tester & Query Logs ───────────────────────────────────────
+    // ─── Comprobador de dominios y Registro ───────────────────────────────
 
     fun testDomain(raw: String) {
         val domain = DomainSanitizer.sanitizeDomain(raw)
         if (domain.isEmpty()) {
-            _uiState.update { it.copy(errorBanner = "Enter a valid domain to test (e.g. ads.youtube.com)") }
+            _uiState.update { it.copy(errorBanner = "Escribe un dominio válido para probar (ej. ads.youtube.com)") }
             return
         }
         val match = filterEngine.evaluate(domain)
@@ -483,7 +541,7 @@ class AppController(
                     topBlockedDomains = emptyList(),
                     reasonCounts = emptyMap()
                 ),
-                statusMessage = "Query log cleared."
+                statusMessage = "Registro de actividad limpiado."
             )
         }
     }
@@ -504,12 +562,12 @@ class AppController(
                     activeFilterRules = filterEngine.activeRuleCount,
                     cacheSize = upstreamClient.cacheSize
                 ),
-                statusMessage = "Statistics reset."
+                statusMessage = "Estadísticas reiniciadas."
             )
         }
     }
 
-    // ─── Settings, Profiles & System Tools ────────────────────────────────
+    // ─── Ajustes, Perfiles y Red ──────────────────────────────────────────
 
     fun updateSettings(transform: (DesktopSettings) -> DesktopSettings) {
         val oldSettings = _uiState.value.settings
@@ -556,66 +614,18 @@ class AppController(
 
         scope.launch {
             rebuildFilterSnapshot()
-            _uiState.update { it.copy(statusMessage = "Switched to ${profile.name} profile.") }
+            _uiState.update { it.copy(statusMessage = "Perfil cambiado a ${profile.name}.") }
         }
     }
 
-    fun applyHostsFileNow() {
+    fun restoreUserProxyNow() {
         scope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, manualCommandHint = null) }
-            val domains = filterEngine.getBlockedDomainsForHosts()
-            val res = SystemIntegrator.applyHostsFile(domains)
+            val res = SystemIntegrator.restoreUserProxy()
             _uiState.update {
                 it.copy(
-                    isBusy = false,
-                    hostsStatus = SystemIntegrator.inspectHostsStatus(),
-                    statusMessage = if (res.success) res.message else null,
-                    errorBanner = if (!res.success) res.message else null,
-                    manualCommandHint = res.manualCommand
-                )
-            }
-        }
-    }
-
-    fun removeHostsFileNow() {
-        scope.launch {
-            _uiState.update { it.copy(isBusy = true, errorBanner = null, manualCommandHint = null) }
-            val res = SystemIntegrator.removeHostsFileBlock()
-            _uiState.update {
-                it.copy(
-                    isBusy = false,
-                    hostsStatus = SystemIntegrator.inspectHostsStatus(),
+                    userProxyConfigured = if (res.success) false else it.userProxyConfigured,
                     statusMessage = if (res.success) res.message else null,
                     errorBanner = if (!res.success) res.message else null
-                )
-            }
-        }
-    }
-
-    fun applySystemDnsNow() {
-        scope.launch {
-            val ip = _uiState.value.settings.listenAddress
-            val res = SystemIntegrator.applySystemDns(ip)
-            _uiState.update {
-                it.copy(
-                    systemDnsConfigured = res.success || it.systemDnsConfigured,
-                    statusMessage = if (res.success) res.message else null,
-                    errorBanner = if (!res.success) res.message else null,
-                    manualCommandHint = res.manualCommand
-                )
-            }
-        }
-    }
-
-    fun restoreSystemDnsNow() {
-        scope.launch {
-            val res = SystemIntegrator.restoreSystemDns()
-            _uiState.update {
-                it.copy(
-                    systemDnsConfigured = if (res.success) false else it.systemDnsConfigured,
-                    statusMessage = if (res.success) res.message else null,
-                    errorBanner = if (!res.success) res.message else null,
-                    manualCommandHint = res.manualCommand
                 )
             }
         }
@@ -628,42 +638,42 @@ class AppController(
             _uiState.update {
                 it.copy(
                     stats = it.stats.copy(cacheSize = 0),
-                    statusMessage = if (res.success) "Hikari + OS DNS cache flushed." else "Hikari DNS cache cleared."
+                    statusMessage = if (res.success) "Caché DNS de Windows y Hikari limpiada." else "Caché interna de Hikari limpiada."
                 )
             }
         }
     }
 
     fun exportBackupToFile(): File {
-        val outFile = File(store.dataDir, "hikari-desktop-backup.json")
+        val outFile = File(store.dataDir, "hikari-windows-respaldo.json")
         outFile.writeText(store.exportBackupJson(persistentState))
-        _uiState.update { it.copy(statusMessage = "Backup saved to ${outFile.absolutePath}") }
+        _uiState.update { it.copy(statusMessage = "Respaldo guardado en ${outFile.absolutePath}") }
         return outFile
     }
 
     fun importBackupFromJson(rawJson: String) {
         val parsed = store.parseBackupJson(rawJson)
         if (parsed.isFailure) {
-            _uiState.update { it.copy(errorBanner = "Invalid backup JSON: ${parsed.exceptionOrNull()?.message}") }
+            _uiState.update { it.copy(errorBanner = "JSON de respaldo inválido: ${parsed.exceptionOrNull()?.message}") }
             return
         }
         val b = parsed.getOrThrow()
         val updated = persistentState.copy(
-            settings = b.settings,
+            settings = b.settings.copy(schemaVersion = 2),
             filterLists = b.filterLists.ifEmpty { DesktopFilterEngine.DEFAULT_FILTER_LISTS },
             customRules = b.customRules,
             whitelist = b.whitelist,
             blocklist = b.blocklist
         )
         updatePersistent(updated)
-        syncEngineRuntimeConfig(b.settings)
+        syncEngineRuntimeConfig(updated.settings)
         scope.launch {
             rebuildFilterSnapshot()
-            _uiState.update { it.copy(statusMessage = "Settings backup imported successfully.") }
+            _uiState.update { it.copy(statusMessage = "Respaldo importado correctamente.") }
         }
     }
 
-    // ─── Internal Helpers ─────────────────────────────────────────────────
+    // ─── Internos ─────────────────────────────────────────────────────────
 
     private suspend fun rebuildFilterSnapshot(): Int {
         val state = persistentState
@@ -696,9 +706,14 @@ class AppController(
             youtubeRestrictedMode = settings.youtubeRestrictedMode,
             recordLogs = settings.recordLogs
         )
+        proxyServer.runtimeConfig = LocalHttpProxyServer.RuntimeConfig(
+            safeSearchEnabled = settings.safeSearchEnabled,
+            youtubeRestrictedMode = settings.youtubeRestrictedMode,
+            recordLogs = settings.recordLogs
+        )
     }
 
-    private fun onDnsQueryProcessed(entry: DnsLogEntry) {
+    private fun onTrafficEvent(entry: DnsLogEntry) {
         val isThreat = entry.isBlocked && entry.blockReason == BlockReason.SECURITY
         val newTotal = persistentState.totalQueries + 1
         val newBlocked = persistentState.totalBlocked + if (entry.isBlocked) 1 else 0

@@ -53,7 +53,7 @@ fun DomainRulesScreen(
                 OutlinedButton(onClick = { showBulkImport = true }) {
                     Icon(Icons.Rounded.FileUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Import Rules")
+                    Text("Importar reglas")
                 }
             }
         }
@@ -118,16 +118,16 @@ fun DomainRulesScreen(
             0 -> DomainListBody(
                 domains = state.blocklist,
                 badgeColor = DangerRed,
-                badgeLabel = "BLOCKED",
-                emptyHint = "Add domains here to block them instantly across your laptop (supports wildcards like *.ads.example.com).",
+                badgeLabel = "BLOQUEADO",
+                emptyHint = "Añade aquí dominios para bloquearlos al instante en Windows (soporta comodines como *.ads.ejemplo.com).",
                 onRemove = { controller.removeBlocklistDomain(it) },
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
             1 -> DomainListBody(
                 domains = state.whitelist,
                 badgeColor = WhitelistAmber,
-                badgeLabel = "ALLOWED",
-                emptyHint = "Add trusted domains here to bypass all filter lists immediately.",
+                badgeLabel = "PERMITIDO",
+                emptyHint = "Añade aquí dominios de confianza para permitirlos siempre sin importar las listas de filtros.",
                 onRemove = { controller.removeWhitelistDomain(it) },
                 modifier = Modifier.weight(1f).fillMaxWidth()
             )
@@ -135,7 +135,7 @@ fun DomainRulesScreen(
                 if (state.customRules.isEmpty()) {
                     HikariCard(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "Supported Adblock DNS syntax:\n• ||ads.example.com^ (block domain + subdomains)\n• ||*.tracker.net^ (wildcard block)\n• @@||safe.example.com^ (allow exception)\n• ! Comment line",
+                            text = "Sintaxis Adblock compatible:\n• ||ads.ejemplo.com^ (bloquea dominio y subdominios)\n• ||*.tracker.net^ (bloqueo con comodín)\n• @@||seguro.ejemplo.com^ (excepción permitida)\n• ! Comentario",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -161,9 +161,9 @@ fun DomainRulesScreen(
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         val (color, label) = when (rule.ruleType) {
-                                            RuleType.BLOCK -> DangerRed to "BLOCK"
-                                            RuleType.ALLOW -> MaterialTheme.colorScheme.primary to "ALLOW"
-                                            RuleType.COMMENT -> AccentBlue to "NOTE"
+                                            RuleType.BLOCK -> DangerRed to "BLOQUEAR"
+                                            RuleType.ALLOW -> MaterialTheme.colorScheme.primary to "PERMITIR"
+                                            RuleType.COMMENT -> AccentBlue to "NOTA"
                                         }
                                         StatusPill(text = label, color = color)
                                         Text(
@@ -182,7 +182,7 @@ fun DomainRulesScreen(
                                         IconButton(onClick = { controller.deleteCustomRule(rule.id) }) {
                                             Icon(
                                                 Icons.Rounded.DeleteOutline,
-                                                contentDescription = "Delete rule",
+                                                contentDescription = "Eliminar regla",
                                                 tint = DangerRed
                                             )
                                         }
@@ -200,12 +200,12 @@ fun DomainRulesScreen(
         var bulkText by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showBulkImport = false },
-            title = { Text("Import Custom Adblock Rules") },
+            title = { Text("Importar reglas Adblock") },
             text = {
                 OutlinedTextField(
                     value = bulkText,
                     onValueChange = { bulkText = it },
-                    placeholder = { Text("||ads.example.com^\n@@||trusted.example.com^\n! My note") },
+                    placeholder = { Text("||ads.ejemplo.com^\n@@||confiable.ejemplo.com^\n! Mi nota") },
                     minLines = 6,
                     maxLines = 12,
                     modifier = Modifier.fillMaxWidth()
@@ -216,11 +216,11 @@ fun DomainRulesScreen(
                     controller.addCustomRule(bulkText)
                     showBulkImport = false
                 }) {
-                    Text("Import")
+                    Text("Importar")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showBulkImport = false }) { Text("Cancel") }
+                TextButton(onClick = { showBulkImport = false }) { Text("Cancelar") }
             }
         )
     }

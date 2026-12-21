@@ -204,7 +204,7 @@ fun HikariDesktopApp(controller: AppController) {
                                         color = if (state.isProtected) MaterialTheme.colorScheme.primary else DangerRed
                                     )
                                     Text(
-                                        text = state.listeningEndpoint.ifBlank { "Click to toggle" },
+                                        text = state.listeningEndpoint.ifBlank { "Clic para activar" },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

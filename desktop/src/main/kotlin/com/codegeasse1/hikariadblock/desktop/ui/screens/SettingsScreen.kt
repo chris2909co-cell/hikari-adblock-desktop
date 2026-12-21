@@ -156,13 +156,13 @@ fun SettingsScreen(
                     FilterChip(
                         selected = settings.themeMode == "dark",
                         onClick = { controller.updateSettings { it.copy(themeMode = "dark") } },
-                        label = { Text("Dark") },
+                        label = { Text("Oscuro") },
                         leadingIcon = { Icon(Icons.Rounded.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     )
                     FilterChip(
                         selected = settings.themeMode == "light",
                         onClick = { controller.updateSettings { it.copy(themeMode = "light") } },
-                        label = { Text("Light") },
+                        label = { Text("Claro") },
                         leadingIcon = { Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     )
                 }
@@ -245,7 +245,7 @@ fun SettingsScreen(
             }
         }
 
-        // About Footer
+        // Acerca de
         HikariCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -254,18 +254,18 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hikari AdBlock Desktop v1.0.1",
+                        text = "Hikari AdBlock para Windows v1.1.0",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Open-source cross-platform ad, tracker & malware blocker (Kotlin + Compose Multiplatform · GPL-3.0)",
+                        text = "Bloqueador de anuncios, rastreadores y malware de código abierto — funciona sin permisos de Administrador (GPL-3.0)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
-                    text = "Windows · macOS · Linux",
+                    text = "Windows",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -282,7 +282,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = jsonInput,
                     onValueChange = { jsonInput = it },
-                    placeholder = { Text("Paste exported Hikari backup JSON here...") },
+                    placeholder = { Text("Pega aquí el contenido JSON de tu respaldo de Hikari...") },
                     minLines = 6,
                     maxLines = 12,
                     modifier = Modifier.fillMaxWidth()
@@ -293,11 +293,11 @@ fun SettingsScreen(
                     controller.importBackupFromJson(jsonInput)
                     showImportDialog = false
                 }) {
-                    Text("Import")
+                    Text("Importar")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showImportDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showImportDialog = false }) { Text("Cancelar") }
             }
         )
     }

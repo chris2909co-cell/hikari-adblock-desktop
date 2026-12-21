@@ -353,7 +353,7 @@ fun HourlyBarChart(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "No hourly traffic data yet",
+                text = "Aún no hay tráfico registrado en esta sesión",
                 style = MaterialTheme.typography.bodySmall,
                 color = labelColor
             )

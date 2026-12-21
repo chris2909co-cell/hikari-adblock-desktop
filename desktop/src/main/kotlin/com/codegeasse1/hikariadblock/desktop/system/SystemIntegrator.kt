@@ -89,6 +89,78 @@ object SystemIntegrator {
     }
 
     /**
+     * Enables the current user's HTTP/HTTPS proxy on Windows (HKCU\...\Internet Settings)
+     * **WITHOUT Administrator / root privileges**, and notifies WinINet so Edge, Chrome,
+     * Brave, Firefox, and Windows apps pick it up immediately.
+     */
+    suspend fun applyUserProxy(host: String = "127.0.0.1", port: Int = 18080): SystemCommandResult =
+        withContext(Dispatchers.IO) {
+            when (currentOs) {
+                DesktopOs.WINDOWS -> {
+                    val regKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"
+                    val proxyAddr = "$host:$port"
+                    val overrideList = "localhost;127.0.0.1;::1;*.local;<local>"
+
+                    val r1 = runProcess(listOf("reg", "add", regKey, "/v", "ProxyServer", "/t", "REG_SZ", "/d", proxyAddr, "/f"), 5)
+                    val r2 = runProcess(listOf("reg", "add", regKey, "/v", "ProxyOverride", "/t", "REG_SZ", "/d", overrideList, "/f"), 5)
+                    val r3 = runProcess(listOf("reg", "add", regKey, "/v", "ProxyEnable", "/t", "REG_DWORD", "/d", "1", "/f"), 5)
+
+                    notifyWindowsInternetSettingsChanged()
+
+                    if (r1.exitCode == 0 && r2.exitCode == 0 && r3.exitCode == 0) {
+                        SystemCommandResult(
+                            success = true,
+                            message = "Protección activada en Windows ($proxyAddr) sin permisos de administrador."
+                        )
+                    } else {
+                        SystemCommandResult(
+                            success = false,
+                            message = "No se pudo configurar el proxy de usuario de Windows automáticamente."
+                        )
+                    }
+                }
+                DesktopOs.MACOS -> SystemCommandResult(
+                    success = false,
+                    message = "Proxy local activo en $host:$port. Configura el proxy HTTP/HTTPS en Ajustes de Red."
+                )
+                else -> SystemCommandResult(
+                    success = false,
+                    message = "Proxy local activo en $host:$port. Configura tu navegador o proxy del sistema en $host:$port."
+                )
+            }
+        }
+
+    /**
+     * Disables the current user's Windows HTTP/HTTPS proxy (HKCU) and notifies WinINet immediately.
+     * Requires zero Administrator privileges.
+     */
+    suspend fun restoreUserProxy(): SystemCommandResult = withContext(Dispatchers.IO) {
+        when (currentOs) {
+            DesktopOs.WINDOWS -> {
+                val regKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings"
+                val r = runProcess(listOf("reg", "add", regKey, "/v", "ProxyEnable", "/t", "REG_DWORD", "/d", "0", "/f"), 5)
+                notifyWindowsInternetSettingsChanged()
+                if (r.exitCode == 0) {
+                    SystemCommandResult(true, "Protección pausada y conexión normal de Windows restaurada.")
+                } else {
+                    SystemCommandResult(false, "No se pudo restaurar el proxy de usuario de Windows.")
+                }
+            }
+            else -> SystemCommandResult(true, "Protección pausada.")
+        }
+    }
+
+    private fun notifyWindowsInternetSettingsChanged() {
+        val psScript = """
+            ${'$'}sig = '[DllImport("wininet.dll", SetLastError=true)] public static extern bool InternetSetOption(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);'
+            ${'$'}w = Add-Type -MemberDefinition ${'$'}sig -Name 'WinInetNotify' -Namespace 'Hikari' -PassThru
+            ${'$'}w::InternetSetOption([IntPtr]::Zero, 39, [IntPtr]::Zero, 0) | Out-Null
+            ${'$'}w::InternetSetOption([IntPtr]::Zero, 37, [IntPtr]::Zero, 0) | Out-Null
+        """.trimIndent()
+        runProcess(listOf("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", psScript), timeoutSec = 8)
+    }
+
+    /**
      * Configures the operating system's active network interface DNS to point to [dnsIp] (`127.0.0.1`).
      */
     suspend fun applySystemDns(dnsIp: String = "127.0.0.1"): SystemCommandResult =
@@ -99,7 +171,7 @@ object SystemIntegrator {
                 DesktopOs.LINUX -> applyLinuxDns(dnsIp)
                 DesktopOs.UNKNOWN -> SystemCommandResult(
                     success = false,
-                    message = "Unsupported OS for automatic DNS configuration."
+                    message = "Sistema operativo no soportado para configuración automática de DNS."
                 )
             }
         }

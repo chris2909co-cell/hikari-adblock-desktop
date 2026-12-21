@@ -231,7 +231,7 @@ private fun FilterListRowCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${formatCompactCount(item.domainCount.toLong())} rules",
+                        text = "${formatCompactCount(item.domainCount.toLong())} reglas",
                         style = MaterialTheme.typography.labelMedium,
                         color = AccentBlue,
                         fontWeight = FontWeight.Medium
@@ -253,7 +253,7 @@ private fun FilterListRowCard(
                 IconButton(onClick = onRefresh, enabled = !isUpdating) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Update list",
+                        contentDescription = "Actualizar lista",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -261,7 +261,7 @@ private fun FilterListRowCard(
                     IconButton(onClick = onDelete) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete custom list",
+                            contentDescription = "Eliminar lista",
                             tint = DangerRed
                         )
                     }
@@ -287,29 +287,29 @@ private fun AddFilterListDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Custom Filter List") },
+        title = { Text("Añadir lista de filtros personalizada") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
-                    placeholder = { Text("e.g. My Custom Hosts") },
+                    label = { Text("Nombre") },
+                    placeholder = { Text("ej. Mi lista de bloqueos") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Filter URL (Hosts / Adblock / Domains)") },
-                    placeholder = { Text("https://example.com/hosts.txt") },
+                    label = { Text("URL de la lista (Hosts / Adblock / Dominios)") },
+                    placeholder = { Text("https://ejemplo.com/hosts.txt") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = desc,
                     onValueChange = { desc = it },
-                    label = { Text("Description (optional)") },
+                    label = { Text("Descripción (opcional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -317,12 +317,12 @@ private fun AddFilterListDialog(
                     FilterChip(
                         selected = category == FilterCategory.AD,
                         onClick = { category = FilterCategory.AD },
-                        label = { Text("Ads & Trackers") }
+                        label = { Text("Anuncios y rastreadores") }
                     )
                     FilterChip(
                         selected = category == FilterCategory.SECURITY,
                         onClick = { category = FilterCategory.SECURITY },
-                        label = { Text("Security & Malware") }
+                        label = { Text("Seguridad y malware") }
                     )
                 }
             }
@@ -332,11 +332,11 @@ private fun AddFilterListDialog(
                 onClick = { onConfirm(name, url, desc, category) },
                 enabled = name.isNotBlank() && url.startsWith("http")
             ) {
-                Text("Add & Download")
+                Text("Añadir y descargar")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }

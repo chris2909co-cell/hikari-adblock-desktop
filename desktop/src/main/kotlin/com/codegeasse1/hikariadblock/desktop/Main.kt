@@ -51,28 +51,28 @@ fun main() = application {
         Tray(
             icon = appIcon,
             tooltip = if (state.isProtected) {
-                "Hikari AdBlock — Protected (${state.stats.blockedQueries} blocked)"
+                "Hikari AdBlock — Protegido (${state.stats.blockedQueries} bloqueados)"
             } else {
-                "Hikari AdBlock — Unprotected"
+                "Hikari AdBlock — Desprotegido"
             },
             onAction = { isWindowVisible = true },
             menu = {
                 Item(
-                    text = if (isWindowVisible) "Hide Window" else "Open Hikari AdBlock",
+                    text = if (isWindowVisible) "Ocultar ventana" else "Abrir Hikari AdBlock",
                     onClick = { isWindowVisible = !isWindowVisible }
                 )
                 Item(
-                    text = if (state.isProtected) "Disable Protection" else "Enable Protection",
+                    text = if (state.isProtected) "Desactivar protección" else "Activar protección",
                     onClick = { controller.toggleProtection() }
                 )
                 Separator()
                 Item(
-                    text = "Update Filter Lists",
+                    text = "Actualizar listas de filtros",
                     onClick = { controller.updateAllFilters() }
                 )
                 Separator()
                 Item(
-                    text = "Quit Hikari AdBlock",
+                    text = "Salir de Hikari AdBlock",
                     onClick = {
                         controller.shutdownCleanly()
                         exitApplication()
@@ -108,7 +108,7 @@ fun main() = application {
                 }
             },
             state = windowState,
-            title = "Hikari AdBlock Desktop",
+            title = "Hikari AdBlock para Windows",
             icon = appIcon
         ) {
             LaunchedEffect(Unit) {

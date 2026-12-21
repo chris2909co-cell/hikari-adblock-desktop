@@ -62,13 +62,17 @@ fun HomeScreen(
                         Spacer(Modifier.height(14.dp))
 
                         val modeText = when (state.settings.protectionMode) {
+                            ProtectionMode.WINDOWS_PROXY -> {
+                                val endpoint = state.listeningEndpoint.ifBlank { "127.0.0.1:${state.settings.proxyPort}" }
+                                "Proxy Local Windows · $endpoint"
+                            }
                             ProtectionMode.LOCAL_DNS -> {
                                 val endpoint = state.listeningEndpoint.ifBlank {
                                     "${state.settings.dnsProtocol.label} · ${activeProvider.name}"
                                 }
-                                "Local DNS · $endpoint"
+                                "DNS Local · $endpoint"
                             }
-                            ProtectionMode.HOSTS_FILE -> "System Hosts Mode"
+                            ProtectionMode.HOSTS_FILE -> "Modo archivo hosts"
                         }
                         StatusPill(
                             text = modeText,
@@ -132,9 +136,13 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             StatusPill(
-                                text = "${state.os.displayName} ${if (state.isElevated) "(Admin/Root)" else "(Standard)"}",
-                                color = if (state.isElevated) NeonGreen else WhitelistAmber,
-                                icon = Icons.Rounded.LaptopMac
+                                text = if (state.settings.protectionMode == ProtectionMode.WINDOWS_PROXY) {
+                                    "Windows · Sin Administrador"
+                                } else {
+                                    "Windows · Modo DNS"
+                                },
+                                color = NeonGreen,
+                                icon = Icons.Rounded.LaptopWindows
                             )
                             TextButton(onClick = onNavigateToDns) {
                                 Text(strings.navDns)
@@ -292,7 +300,36 @@ fun HomeScreen(
             }
         }
 
-        // Bottom Card: Recent Activity Snapshot
+        // Guía rápida de activación en Windows (sin administrador ni cambios al sistema)
+        HikariCard(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = "Cómo activar Hikari AdBlock en Windows (sin permisos de Administrador)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "1. Pulsa el botón de encendido arriba. Hikari activa automáticamente un filtro local para tu usuario de Windows sin pedir Administrador, sin root y sin modificar archivos del sistema.\n" +
+                    "2. Abre Microsoft Edge, Google Chrome, Brave u Opera y navega con normalidad: los anuncios y rastreadores se bloquean al instante.\n" +
+                    "3. Si usas Mozilla Firefox, verifica una sola vez en Ajustes → Configuración de red que esté marcada la opción «Usar la configuración de proxy del sistema».\n" +
+                    "4. Al apagar el botón o cerrar Hikari, tu conexión de Windows vuelve automáticamente a su estado normal.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Actividad reciente
         HikariCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -305,7 +342,7 @@ fun HomeScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 TextButton(onClick = onNavigateToLogs) {
-                    Text("Ver todo / View all")
+                    Text("Ver registro completo")
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                 }
@@ -346,7 +383,7 @@ fun HomeScreen(
                             )
                         }
                         StatusPill(
-                            text = if (entry.isBlocked) entry.matchedList.ifBlank { entry.blockReason.name } else entry.responseSummary,
+                            text = if (entry.isBlocked) entry.matchedList.ifBlank { entry.blockReason.labelEs } else entry.responseSummary,
                             color = if (entry.isBlocked) DangerRed else MaterialTheme.colorScheme.primary
                         )
                     }

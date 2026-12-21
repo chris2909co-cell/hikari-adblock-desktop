@@ -4,16 +4,16 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 enum class DnsProtocol(val label: String, val description: String) {
-    DOH("DoH (HTTPS)", "DNS-over-HTTPS (RFC 8484) — encrypted"),
-    DOT("DoT (TLS)", "DNS-over-TLS (RFC 7858) — port 853"),
-    PLAIN("UDP / Plain", "Standard UDP DNS on port 53")
+    DOH("DoH (HTTPS)", "DNS sobre HTTPS (RFC 8484) — cifrado"),
+    DOT("DoT (TLS)", "DNS sobre TLS (RFC 7858) — puerto 853"),
+    PLAIN("UDP / Estándar", "DNS UDP clásico en el puerto 53")
 }
 
 @Serializable
 enum class BlockResponseType(val label: String, val description: String) {
-    CUSTOM_IP("0.0.0.0 / ::", "Instant null-route IP (fastest page load)"),
-    NXDOMAIN("NXDOMAIN", "Domain does not exist"),
-    REFUSED("REFUSED", "Query refused by DNS server")
+    CUSTOM_IP("0.0.0.0 / ::", "IP nula instantánea (carga de páginas más rápida)"),
+    NXDOMAIN("NXDOMAIN", "Responde que el dominio no existe"),
+    REFUSED("REFUSED", "Consulta rechazada por el servidor")
 }
 
 @Serializable
@@ -43,7 +43,7 @@ object DnsProviders {
         ipAddress = "1.1.1.1",
         dohUrl = "https://cloudflare-dns.com/dns-query",
         dotHost = "one.one.one.one",
-        description = "Privacy-focused, fastest global DNS resolver"
+        description = "Enfocado en privacidad, el DNS global más rápido"
     )
 
     val ADGUARD = DnsProvider(
@@ -53,7 +53,7 @@ object DnsProviders {
         ipAddress = "94.140.14.14",
         dohUrl = "https://dns.adguard-dns.com/dns-query",
         dotHost = "dns.adguard-dns.com",
-        description = "Blocks ads and trackers upstream at DNS level"
+        description = "Bloquea anuncios y rastreadores también a nivel DNS"
     )
 
     val QUAD9 = DnsProvider(
@@ -63,7 +63,7 @@ object DnsProviders {
         ipAddress = "9.9.9.9",
         dohUrl = "https://dns.quad9.net/dns-query",
         dotHost = "dns.quad9.net",
-        description = "Security and threat-blocking non-profit DNS"
+        description = "DNS sin fines de lucro enfocado en seguridad y malware"
     )
 
     val GOOGLE = DnsProvider(
@@ -73,7 +73,7 @@ object DnsProviders {
         ipAddress = "8.8.8.8",
         dohUrl = "https://dns.google/dns-query",
         dotHost = "dns.google",
-        description = "Fast and reliable global DNS by Google"
+        description = "Servicio DNS rápido y confiable de Google"
     )
 
     val MULLVAD = DnsProvider(
@@ -83,17 +83,17 @@ object DnsProviders {
         ipAddress = "194.242.2.2",
         dohUrl = "https://dns.mullvad.net/dns-query",
         dotHost = "dns.mullvad.net",
-        description = "Audited no-logging DNS by Mullvad VPN"
+        description = "DNS auditado sin registros de Mullvad VPN"
     )
 
     val CLOUDFLARE_FAMILY = DnsProvider(
         id = "cloudflare_family",
-        name = "Cloudflare Family",
+        name = "Cloudflare Familiar",
         category = DnsCategory.FAMILY,
         ipAddress = "1.1.1.3",
         dohUrl = "https://family.cloudflare-dns.com/dns-query",
         dotHost = "family.cloudflare-dns.com",
-        description = "Blocks malware and adult content"
+        description = "Bloquea malware y contenido para adultos"
     )
 
     val OPENDNS = DnsProvider(
@@ -103,17 +103,17 @@ object DnsProviders {
         ipAddress = "208.67.222.222",
         dohUrl = "https://doh.opendns.com/dns-query",
         dotHost = "dns.opendns.com",
-        description = "Reliable Cisco DNS with phishing protection"
+        description = "DNS de Cisco con protección contra phishing"
     )
 
     val OPENDNS_FAMILY = DnsProvider(
         id = "opendns_family",
-        name = "OpenDNS Family Shield",
+        name = "OpenDNS Familiar",
         category = DnsCategory.FAMILY,
         ipAddress = "208.67.222.123",
         dohUrl = "https://doh.familyshield.opendns.com/dns-query",
         dotHost = "familyshield.opendns.com",
-        description = "Family-safe DNS blocking adult content"
+        description = "DNS familiar que bloquea contenido para adultos"
     )
 
     val ALL_PROVIDERS = listOf(
@@ -181,8 +181,8 @@ data class ProtectionProfile(
 object ProtectionProfiles {
     val DEFAULT = ProtectionProfile(
         id = "default",
-        name = "Default",
-        description = "Balanced ad & tracker protection with minimal false positives",
+        name = "Equilibrado",
+        description = "Bloqueo balanceado de anuncios y rastreadores sin romper páginas",
         safeSearchEnabled = false,
         youtubeRestrictedMode = false,
         youtubeAdBlockEnabled = true,
@@ -192,8 +192,8 @@ object ProtectionProfiles {
 
     val STRICT = ProtectionProfile(
         id = "strict",
-        name = "Strict",
-        description = "Aggressive ads, trackers, telemetry & malware blocking",
+        name = "Estricto",
+        description = "Bloqueo agresivo de anuncios, rastreadores, telemetría y malware",
         safeSearchEnabled = false,
         youtubeRestrictedMode = false,
         youtubeAdBlockEnabled = true,
@@ -203,8 +203,8 @@ object ProtectionProfiles {
 
     val FAMILY = ProtectionProfile(
         id = "family",
-        name = "Family",
-        description = "SafeSearch, YouTube Restricted Mode & family-safe DNS",
+        name = "Familiar",
+        description = "Activa SafeSearch, Modo Restringido de YouTube y bloqueo de apuestas",
         safeSearchEnabled = true,
         youtubeRestrictedMode = true,
         youtubeAdBlockEnabled = true,
@@ -214,8 +214,8 @@ object ProtectionProfiles {
 
     val GAMING = ProtectionProfile(
         id = "gaming",
-        name = "Gaming",
-        description = "Low-latency DNS with lightweight ad blocking so games never break",
+        name = "Juegos",
+        description = "Filtrado ligero de baja latencia para que juegos y launchers nunca fallen",
         safeSearchEnabled = false,
         youtubeRestrictedMode = false,
         youtubeAdBlockEnabled = true,
@@ -229,13 +229,13 @@ object ProtectionProfiles {
 }
 
 @Serializable
-enum class BlockReason {
-    NONE,
-    FILTER_LIST,
-    SECURITY,
-    CUSTOM_RULE,
-    YOUTUBE_ADS,
-    SAFESEARCH
+enum class BlockReason(val labelEs: String) {
+    NONE("Permitido"),
+    FILTER_LIST("Lista de filtros"),
+    SECURITY("Seguridad / Malware"),
+    CUSTOM_RULE("Regla personalizada"),
+    YOUTUBE_ADS("Anuncios YouTube"),
+    SAFESEARCH("SafeSearch")
 }
 
 @Serializable
@@ -254,6 +254,7 @@ data class DnsLogEntry(
 
 @Serializable
 enum class ProtectionMode {
+    WINDOWS_PROXY,
     LOCAL_DNS,
     HOSTS_FILE
 }
@@ -266,7 +267,9 @@ enum class AppLanguage(val code: String, val displayName: String) {
 
 @Serializable
 data class DesktopSettings(
-    val protectionMode: ProtectionMode = ProtectionMode.LOCAL_DNS,
+    val schemaVersion: Int = 2,
+    val protectionMode: ProtectionMode = ProtectionMode.WINDOWS_PROXY,
+    val proxyPort: Int = 18080,
     val dnsProviderId: String = DnsProviders.CLOUDFLARE.id,
     val customDnsIp: String = "1.1.1.1",
     val customDohUrl: String = "https://cloudflare-dns.com/dns-query",

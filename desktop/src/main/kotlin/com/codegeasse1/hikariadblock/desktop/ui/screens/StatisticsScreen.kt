@@ -167,10 +167,10 @@ fun StatisticsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 val reasons = listOf(
-                    BlockReason.FILTER_LIST to ("Filter Lists" to DangerRed),
-                    BlockReason.SECURITY to ("Security / Malware" to SecurityOrange),
-                    BlockReason.YOUTUBE_ADS to ("YouTube Ads" to NeonGreen),
-                    BlockReason.CUSTOM_RULE to ("Custom Rules" to AccentBlue)
+                    BlockReason.FILTER_LIST to ("Listas de filtros" to DangerRed),
+                    BlockReason.SECURITY to ("Seguridad / Malware" to SecurityOrange),
+                    BlockReason.YOUTUBE_ADS to ("Anuncios de YouTube" to NeonGreen),
+                    BlockReason.CUSTOM_RULE to ("Reglas personalizadas" to AccentBlue)
                 )
                 reasons.forEach { (reason, pair) ->
                     val count = stats.reasonCounts[reason] ?: 0
@@ -196,12 +196,12 @@ fun StatisticsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "DNS Cache Entries",
+                        text = "Reglas de bloqueo activas",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = stats.cacheSize.toString(),
+                        text = formatCompactCount(stats.activeFilterRules.toLong()),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )

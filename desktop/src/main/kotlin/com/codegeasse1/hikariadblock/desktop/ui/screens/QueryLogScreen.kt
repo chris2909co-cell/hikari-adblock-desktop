@@ -119,7 +119,7 @@ fun QueryLogScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         StatusPill(
-                            text = if (res.isBlocked) "BLOCKED" else "ALLOWED",
+                            text = if (res.isBlocked) "BLOQUEADO" else "PERMITIDO",
                             color = if (res.isBlocked) DangerRed else MaterialTheme.colorScheme.primary
                         )
                         Text(
@@ -169,7 +169,7 @@ fun QueryLogScreen(
             OutlinedTextField(
                 value = search,
                 onValueChange = { search = it },
-                placeholder = { Text("Filter domain or list...") },
+                placeholder = { Text("Filtrar por dominio o lista...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.widthIn(min = 240.dp).weight(1f, fill = true)
@@ -258,7 +258,7 @@ fun QueryLogScreen(
                                 )
                             }
                             StatusPill(
-                                text = if (entry.isBlocked) entry.blockReason.name else "OK",
+                                text = if (entry.isBlocked) entry.blockReason.labelEs else "OK",
                                 color = statusColor
                             )
                             if (entry.isBlocked) {

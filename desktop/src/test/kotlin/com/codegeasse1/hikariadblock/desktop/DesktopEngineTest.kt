@@ -212,6 +212,50 @@ class DesktopEngineTest {
         }
     }
 
+    @Test
+    fun localHttpProxyServerBlocksAndLogsHttpsConnect() = runTest {
+        val tempDir = Files.createTempDirectory("hikari-proxy-test").toFile()
+        val logs = CopyOnWriteArrayList<DnsLogEntry>()
+        val engine = DesktopFilterEngine(tempDir)
+        engine.rebuildSnapshot(
+            filterLists = DesktopFilterEngine.DEFAULT_FILTER_LISTS,
+            customRules = emptyList(),
+            whitelist = emptyList(),
+            blocklist = listOf("ads.test.local"),
+            youtubeAdBlockEnabled = true
+        )
+
+        val proxy = com.codegeasse1.hikariadblock.desktop.engine.LocalHttpProxyServer(
+            filterEngine = engine,
+            onRequestProcessed = { logs.add(it) }
+        )
+
+        try {
+            val startRes = proxy.start("127.0.0.1", 0)
+            assertTrue("Proxy should bind loopback port without admin", startRes.isSuccess)
+            val port = startRes.getOrThrow()
+
+            java.net.Socket("127.0.0.1", port).use { client ->
+                client.soTimeout = 3000
+                client.getOutputStream().write(
+                    "CONNECT googleads.g.doubleclick.net:443 HTTP/1.1\r\nHost: googleads.g.doubleclick.net:443\r\n\r\n"
+                        .toByteArray(Charsets.ISO_8859_1)
+                )
+                client.getOutputStream().flush()
+                val response = client.getInputStream().bufferedReader().readLine() ?: ""
+                assertTrue("Expected 403 Forbidden, got: $response", response.contains("403"))
+            }
+
+            assertTrue(
+                "Blocked HTTPS request should appear in live logs",
+                logs.any { it.domain == "googleads.g.doubleclick.net" && it.isBlocked && it.queryType == "HTTPS" }
+            )
+        } finally {
+            proxy.stop()
+            tempDir.deleteRecursively()
+        }
+    }
+
     private fun buildTestDnsQuery(txId: Int, domain: String, qtype: Int): ByteArray {
         val out = ByteArrayOutputStream()
         out.write((txId shr 8) and 0xFF)

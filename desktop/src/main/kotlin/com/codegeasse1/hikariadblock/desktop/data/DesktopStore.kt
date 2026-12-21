@@ -33,12 +33,27 @@ class DesktopStore(
             return PersistentState(filterLists = DesktopFilterEngine.DEFAULT_FILTER_LISTS)
         }
         return try {
-            val parsed = json.decodeFromString<PersistentState>(stateFile.readText())
-            if (parsed.filterLists.isEmpty()) {
-                parsed.copy(filterLists = DesktopFilterEngine.DEFAULT_FILTER_LISTS)
+            val raw = stateFile.readText()
+            val parsed = json.decodeFromString<PersistentState>(raw)
+            val lists = if (parsed.filterLists.isEmpty()) {
+                DesktopFilterEngine.DEFAULT_FILTER_LISTS
             } else {
-                parsed
+                parsed.filterLists
             }
+            // Migrate v1.0.x settings on Windows to zero-admin WINDOWS_PROXY + Spanish
+            val isLegacy = !raw.contains("\"schemaVersion\"") || parsed.settings.schemaVersion < 2
+            val migratedSettings = if (isLegacy) {
+                parsed.settings.copy(
+                    schemaVersion = 2,
+                    protectionMode = com.codegeasse1.hikariadblock.desktop.model.ProtectionMode.WINDOWS_PROXY,
+                    language = com.codegeasse1.hikariadblock.desktop.model.AppLanguage.ES
+                )
+            } else {
+                parsed.settings
+            }
+            val result = parsed.copy(settings = migratedSettings, filterLists = lists)
+            if (isLegacy) saveState(result)
+            result
         } catch (_: Exception) {
             PersistentState(filterLists = DesktopFilterEngine.DEFAULT_FILTER_LISTS)
         }
