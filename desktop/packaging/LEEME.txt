@@ -1,4 +1,4 @@
-Hikari AdBlock Desktop v1.0.1 — Paquete Universal (Windows · macOS · Linux)
+Hikari AdBlock Desktop v1.1.1 — Paquete Universal (Windows · macOS · Linux)
 ===========================================================================
 
 Requisito: Java 21 (Temurin / OpenJDK 21) -> https://adoptium.net/temurin/releases/?version=21
@@ -20,4 +20,4 @@ Requisito: Java 21 (Temurin / OpenJDK 21) -> https://adoptium.net/temurin/releas
    - (También puedes instalar el paquete nativo .deb que no requiere Java externo).
 
 Ejecución directa en cualquier sistema:
-   java -jar Hikari-AdBlock-Desktop-1.0.1.jar
+   java -jar Hikari-AdBlock-Desktop-1.1.1.jar

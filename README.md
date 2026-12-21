@@ -1,149 +1,102 @@
 <div align="center">
-  <h1>🌞 Hikari AdBlock</h1>
-  <p><strong>Free, open-source, no-root ad blocker for Android.</strong></p>
-  <p>System-wide ad, tracker and malware blocking over a local full-tunnel VPN.</p>
-  <p>Built with Kotlin, Jetpack Compose (Material 3) and a Go TUN stack.</p>
+  <h1>🌞 Hikari AdBlock Desktop</h1>
+  <p><strong>Bloqueador de anuncios, rastreadores y malware libre y de código abierto para Windows, macOS y Linux.</strong></p>
+  <p>Construido con <strong>Kotlin + Compose Multiplatform Desktop</strong> — funciona sin permisos de Administrador ni root y sin instalar certificados raíz.</p>
   <br>
-  <a href="https://github.com/codegeasse1/hikari-adblock/releases">
-    <img src="https://img.shields.io/github/v/release/codegeasse1/hikari-adblock">
+  <a href="https://github.com/chris2909co-cell/hikari-adblock-desktop/releases/latest">
+    <img src="https://img.shields.io/github/v/release/chris2909co-cell/hikari-adblock-desktop?label=Descarga&color=4ADE80&style=for-the-badge">
   </a>
-  <a href="https://github.com/codegeasse1/hikari-adblock/releases">
-    <img src="https://img.shields.io/github/downloads/codegeasse1/hikari-adblock/total">
+  <a href="https://github.com/chris2909co-cell/hikari-adblock-desktop/actions/workflows/desktop.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/chris2909co-cell/hikari-adblock-desktop/desktop.yml?label=CI%20Desktop&style=for-the-badge">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/Licencia-GPL--3.0-blue?style=for-the-badge">
   </a>
 </div>
 
 ---
 
-## 📥 Download
+## 📥 Descargas (Instaladores nativos sin Java)
 
-<div align="center">
+Descarga el instalador para tu sistema operativo desde la página de **[Releases](https://github.com/chris2909co-cell/hikari-adblock-desktop/releases/latest)**:
 
-**Grab the latest APK — one click:**
-
-[![Download](https://img.shields.io/badge/Download-Hikari%20AdBlock%20APK-brightgreen?style=for-the-badge&logo=android)](https://github.com/codegeasse1/hikari-adblock/releases/latest)
-
-</div>
-
-New here? Head to the **[Releases page](https://github.com/codegeasse1/hikari-adblock/releases)** and download
-**`app-universal-release.apk`** (works on every phone — if you don't know your CPU, pick this one).
-On most modern phones `app-arm64-v8a-release.apk` is a smaller download.
-
-> ⚠️ **Before installing an update**, uninstall the older Hikari AdBlock first (each release is
-> signed with its own key, and Android will refuse to overwrite a different signature).
-
-## 📸 Screenshots
-
-<div align="center">
-
-| | | |
+| Sistema Operativo | Archivo recomendado | Notas |
 |---|---|---|
-| <img src="screenshots/screenshot-home.jpg" width="190" alt="Home"> | <img src="screenshots/screenshot-filter-sets.jpg" width="190" alt="Filter Sets"> | <img src="screenshots/screenshot-domain-rules.jpg" width="190" alt="Domain Rules"> |
-| **Home** — protection status & stats | **Filter Sets** — ad-blocking filter lists | **Domain Rules** — whitelist / blocklist |
-| <img src="screenshots/screenshot-whitelist-apps.jpg" width="190" alt="Whitelisted Apps"> | <img src="screenshots/screenshot-settings.jpg" width="190" alt="Settings"> | |
-| **Whitelisted Apps** — per-app control | **Settings** — VPN, Root & Shizuku modes, YouTube ad blocking | |
+| **Windows (x64)** | `Hikari.AdBlock-x.x.x.msi` | Instalador nativo con runtime incluido (no requiere Java). **Sin permisos de Administrador** en modo Proxy Local. |
+| **macOS (Apple Silicon / Intel)** | `Hikari.AdBlock-x.x.x.dmg` | Instalador nativo `.dmg`. Activa proxy de usuario automáticamente vía `networksetup`. |
+| **Linux (Ubuntu / Debian)** | `hikari-adblock_x.x.x_amd64.deb` | Paquete `.deb` nativo. Activa proxy de usuario automáticamente en GNOME (`gsettings`). |
+| **Universal (Portable)** | `Hikari-AdBlock-Desktop-x.x.x-universal.zip` | Incluye ejecutables e instaladores para Windows, macOS y Linux (requiere Java 21). |
 
-</div>
+---
 
-## Changelog
+## 🚀 Cómo activar Hikari AdBlock en Windows (Sin Administrador)
 
-See the full, per-version changelog on the [Releases page](https://github.com/codegeasse1/hikari-adblock/releases).
+1. **Instala y abre Hikari AdBlock** normalmente (no necesitas *Ejecutar como administrador*, ni root, ni modificar archivos del sistema).
+2. En **Inicio**, haz clic en el **botón de encendido**. Hikari inicia un filtro local en `127.0.0.1:18080` y configura el proxy únicamente para tu usuario de Windows (`HKCU\...\Internet Settings`).
+3. Navega con normalidad en **Microsoft Edge, Google Chrome, Brave u Opera** — verás los dominios bloqueados en tiempo real en **Registro** y **Estadísticas**.
+   * *Mozilla Firefox:* entra una vez a **Ajustes → General → Configuración de red → Configuración** y marca **«Usar la configuración de proxy del sistema»**.
+4. Al apagar el botón o salir de Hikari, tu conexión normal se restaura automáticamente.
 
-Highlights:
+---
 
-* **v1.1.0** — New **Block YouTube Ads** toggle (Settings → Protection) that blocks YouTube's ad
-  network instantly, no restart. Releases are now signed with a stable keystore.
-* **v1.0.1** — Green launcher icon, "Sponsor us" row removed, refreshed UI colors/wording, and
-  **instant** whitelist / blacklist / app-whitelist (no more restarts or filter updates to apply a change).
-* **v1.0.0** — Initial release.
+## 🔒 Arquitectura y alcance de la protección
 
-## Features
+Hikari AdBlock Desktop ofrece **dos modos transparentes** para adaptarse a tus necesidades:
 
-* **System-wide ad blocking via a local full-tunnel VPN** — no root required
-* Real TCP/IP stack (gVisor) inside the tunnel: DNS answers on `:53`, every other packet is
-  forwarded to your real network, so **internet keeps working** while ads are filtered
-* Blocks ads, trackers, phishing and malware domains via powerful filter lists
-* **HTTPS / cosmetic filtering** (optional): hides ad banners visually in selected browsers
-  using a locally-generated root CA — never intercepts banking/Google traffic
-* **Firewall** per-app allow/deny rules
-* **WireGuard** tunnel profiles (import `.conf`)
-* **Root proxy mode** (iptables redirect) for rooted devices
-* **Trusted networks**: auto-pause on your home/office Wi-Fi
-* **Protection profiles** with schedules and per-profile DNS providers
-* **Live query log** with search, blocked/all filter and per-domain details
-* **Statistics**: total queries, blocked count, block rate and charts
-* Home-screen **widget** and **Quick Settings tile** toggle
-* Tasker / automation intents, start-on-boot, auto filter updates
-* Dark / light / system theme (Material 3) and custom accent colors
+| Característica | Proxy Local de Usuario (Por defecto) | DNS Local Avanzado (Opcional) |
+|---|---|---|
+| **¿Requiere Administrador / root?** | ❌ No (funciona como usuario estándar) | ✅ Sí (para puerto 53 / DNS de red) |
+| **¿Instala certificados raíz (CA) / descifra HTTPS?** | ❌ **Nunca** (solo inspecciona el dominio en `CONNECT`, el cifrado TLS pasa intacto) | ❌ Nunca |
+| **Alcance** | Todos los navegadores y apps que respetan el proxy del usuario (Windows `HKCU`, macOS `networksetup`, Linux GNOME `gsettings`) | Bloqueo global a nivel de red para todas las apps y procesos del sistema |
+| **Protocolos DNS cifrados (DoH / DoT)** | Usa resolución directa del sistema | ✅ DoH (RFC 8484), DoT (RFC 7858) y respaldo automático |
 
-## How it works
+---
 
-Hikari AdBlock builds a `VpnService` tunnel and runs a full TCP/IP network stack (gVisor,
-shipped as a prebuilt gomobile AAR) inside it. The stack answers DNS queries itself on `:53`:
+## ✨ Características principales
 
-* query for a blocked domain → an `NXDOMAIN`/block response is synthesized, so the ad/tracker
-  never resolves;
-* everything else (DNS and all regular TCP/UDP traffic, including YouTube and other apps)
-  is forwarded through the real network, so the internet keeps working normally.
+* **Bloqueo en vivo HTTP/HTTPS y DNS** sin instalar certificados CA ni romper conexiones bancarias/TLS.
+* **Listas de filtros integradas y personalizables**: sincroniza el catálogo de Hikari (`StevenBlack`, `AdGuard DNS`, `Hagezi`, `OISD`, `URLHaus`, `Phishing Army`), soporta listas personalizadas en formato **Hosts**, **Adblock (`||domain^`)** y dominios planos, con límite de seguridad de tamaño (25 MB) y escritura atómica.
+* **Bloqueo de anuncios de YouTube**, **SafeSearch** (Google, Bing, DuckDuckGo) y **Modo Restringido de YouTube** al instante sin reiniciar.
+* **Reglas de dominio instantáneas**: Lista negra, Lista blanca y Reglas Adblock (`||ads.ejemplo.com^`, `@@||permitido.com^`, comodines `*.tracker.net`).
+* **Registro en vivo + Comprobador de dominios** con botones de un clic para permitir o bloquear cualquier dominio.
+* **Estadísticas y gráficas** (conexiones analizadas, bloqueadas, amenazas, tasa de bloqueo, actividad por hora y top dominios).
+* **Bandeja del sistema (System Tray)**, perfiles (`Equilibrado`, `Estricto`, `Familiar`, `Juegos`), tema oscuro/claro con 7 colores de acento, **100% en Español** (con opción en Inglés) y respaldo/restauración JSON.
 
-Filter lists are fetched from the
-[blockads-default-filter](https://github.com/pass-with-high-score/blockads-default-filter)
-repository, compiled locally, and periodically auto-updated.
+---
 
-## Building
+## 🛠️ Compilar desde el código fuente
 
-### Requirements
-
-* Android Studio (Ladybug or newer) — or just JDK 17 + Android SDK 36
-* min SDK 24 (Android 7.0), target/compile SDK 36
-* The prebuilt tunnel AAR at `app/libs/tunnel.aar` (already committed)
-
-### Steps
+Requiere **JDK 21**:
 
 ```bash
-git clone https://github.com/codegeasse1/hikari-adblock.git
-cd hikari-adblock
-./gradlew :app:assembleDebug          # debug APK
-./gradlew :app:assembleRelease        # release APK (debug-signed unless CI key is provided)
+git clone https://github.com/chris2909co-cell/hikari-adblock-desktop.git
+cd hikari-adblock-desktop
+
+# Ejecutar la app de escritorio
+./gradlew :desktop:run
+
+# Ejecutar pruebas unitarias y de seguridad
+./gradlew :desktop:test
+
+# Empaquetar instalador nativo para tu SO actual
+./gradlew :desktop:packageMsi       # Windows
+./gradlew :desktop:packageDmg       # macOS
+./gradlew :desktop:packageDeb       # Linux
+./gradlew :desktop:packageUniversalZip
 ```
 
-Install the debug APK on a device with `adb install app/build/outputs/apk/debug/app-debug.apk`.
+> Nota: El repositorio conserva el módulo Android original en `:app` únicamente como referencia upstream; las compilaciones automáticas de CI y Releases en este repositorio corresponden al módulo de escritorio [`:desktop`](desktop/README.md).
 
-### Rebuilding the tunnel AAR (advanced)
+---
 
-The Go tunnel is at `github.com/nqmgaming/blockads-tunnel` (GPL). To rebuild `app/libs/tunnel.aar`:
+## 🛡️ Seguridad y Contribuciones
 
-```bash
-cd <tunnel-source>
-GOFLAGS=-buildvcs=false gomobile bind -target=android -androidapi 24 -trimpath \
-  -ldflags="-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384" \
-  -o <this-repo>/app/libs/tunnel.aar github.com/nqmgaming/blockads-tunnel
-```
+* Política de seguridad y reporte de vulnerabilidades: ver [SECURITY.md](SECURITY.md).
+* Guía para contribuir y reportar errores: ver [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### CI
+## 📄 Licencia y Créditos
 
-`.github/workflows/build.yml`:
-* builds debug + release APKs and runs unit tests on every push to `main`;
-* a manual `workflow_dispatch` run with the **release** checkbox creates a GitHub Release
-  with an APK signed by a CI-generated keystore.
+Licencia **GPL-3.0** — ver [LICENSE](LICENSE).
 
-## 💻 Desktop / Laptop Version (Windows, macOS & Linux)
-
-A cross-platform **Kotlin + Compose Multiplatform Desktop** version lives in the [`:desktop`](desktop/README.md) module:
-
-```bash
-./gradlew :desktop:run                       # Launch Hikari AdBlock Desktop
-./gradlew :desktop:test                      # Run desktop DNS & filter unit tests
-./gradlew :desktop:packageUberJarForCurrentOS # Build standalone runnable JAR
-```
-
-See [`desktop/README.md`](desktop/README.md) for Windows (`.msi`), macOS (`.dmg`), and Linux (`.deb` / `.AppImage`) packaging instructions.
-
-## License
-
-GPL-3.0 — see [LICENSE](LICENSE).
-
-## Credits
-
-* This app is a fork of [BlockAds](https://github.com/pass-with-high-score/blockads-android) (GPL-3.0)
-* Go tunnel stack: [blockads-tunnel](https://github.com/nqmgaming/blockads-tunnel) (GPL-3.0)
-* Filter lists: [blockads-default-filter](https://github.com/pass-with-high-score/blockads-default-filter)
+* Versión de escritorio basada en el proyecto open-source de Android [codegeasse1/hikari-adblock](https://github.com/codegeasse1/hikari-adblock) (GPL-3.0).
+* Catálogo de listas de filtros: [blockads-default-filter](https://github.com/pass-with-high-score/blockads-default-filter).

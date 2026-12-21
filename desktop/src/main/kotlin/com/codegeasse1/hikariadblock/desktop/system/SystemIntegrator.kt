@@ -119,20 +119,18 @@ object SystemIntegrator {
                         )
                     }
                 }
-                DesktopOs.MACOS -> SystemCommandResult(
+                DesktopOs.MACOS -> applyMacOsUserProxy(host, port)
+                DesktopOs.LINUX -> applyLinuxUserProxy(host, port)
+                DesktopOs.UNKNOWN -> SystemCommandResult(
                     success = false,
-                    message = "Proxy local activo en $host:$port. Configura el proxy HTTP/HTTPS en Ajustes de Red."
-                )
-                else -> SystemCommandResult(
-                    success = false,
-                    message = "Proxy local activo en $host:$port. Configura tu navegador o proxy del sistema en $host:$port."
+                    message = "Proxy local activo en $host:$port. Configura el proxy HTTP/HTTPS de tu navegador en $host:$port."
                 )
             }
         }
 
     /**
-     * Disables the current user's Windows HTTP/HTTPS proxy (HKCU) and notifies WinINet immediately.
-     * Requires zero Administrator privileges.
+     * Disables the current user's HTTP/HTTPS proxy on Windows (HKCU), macOS (networksetup),
+     * or Linux GNOME (gsettings). Requires zero Administrator/root privileges.
      */
     suspend fun restoreUserProxy(): SystemCommandResult = withContext(Dispatchers.IO) {
         when (currentOs) {
@@ -146,7 +144,85 @@ object SystemIntegrator {
                     SystemCommandResult(false, "No se pudo restaurar el proxy de usuario de Windows.")
                 }
             }
-            else -> SystemCommandResult(true, "Protección pausada.")
+            DesktopOs.MACOS -> restoreMacOsUserProxy()
+            DesktopOs.LINUX -> restoreLinuxUserProxy()
+            DesktopOs.UNKNOWN -> SystemCommandResult(true, "Protección pausada.")
+        }
+    }
+
+    private fun applyMacOsUserProxy(host: String, port: Int): SystemCommandResult {
+        val services = listMacOsNetworkServices()
+        if (services.isEmpty()) {
+            return SystemCommandResult(
+                success = false,
+                message = "Proxy local activo en $host:$port. No se detectaron interfaces activas en macOS."
+            )
+        }
+        var applied = 0
+        for (service in services) {
+            val r1 = runProcess(listOf("networksetup", "-setwebproxy", service, host, port.toString()), 5)
+            val r2 = runProcess(listOf("networksetup", "-setsecurewebproxy", service, host, port.toString()), 5)
+            val r3 = runProcess(listOf("networksetup", "-setwebproxystate", service, "on"), 5)
+            val r4 = runProcess(listOf("networksetup", "-setsecurewebproxystate", service, "on"), 5)
+            runProcess(listOf("networksetup", "-setproxybypassdomains", service, "localhost", "127.0.0.1", "::1", "*.local"), 5)
+            if (r1.exitCode == 0 && r2.exitCode == 0 && r3.exitCode == 0 && r4.exitCode == 0) {
+                applied++
+            }
+        }
+        return if (applied > 0) {
+            SystemCommandResult(true, "Protección activada automáticamente en macOS ($host:$port) en $applied interfaz(es).")
+        } else {
+            SystemCommandResult(
+                success = false,
+                message = "Proxy local activo en $host:$port. Configura el proxy HTTP/HTTPS en Ajustes del Sistema → Red."
+            )
+        }
+    }
+
+    private fun restoreMacOsUserProxy(): SystemCommandResult {
+        val services = listMacOsNetworkServices()
+        var restored = 0
+        for (service in services) {
+            val r1 = runProcess(listOf("networksetup", "-setwebproxystate", service, "off"), 5)
+            val r2 = runProcess(listOf("networksetup", "-setsecurewebproxystate", service, "off"), 5)
+            if (r1.exitCode == 0 && r2.exitCode == 0) restored++
+        }
+        return if (restored > 0) {
+            SystemCommandResult(true, "Protección pausada y conexión normal de macOS restaurada.")
+        } else {
+            SystemCommandResult(true, "Protección pausada.")
+        }
+    }
+
+    private fun applyLinuxUserProxy(host: String, port: Int): SystemCommandResult {
+        // GNOME / Ubuntu / Fedora desktop user proxy (no root required)
+        val rMode = runProcess(listOf("gsettings", "set", "org.gnome.system.proxy", "mode", "manual"), 5)
+        if (rMode.exitCode == 0) {
+            runProcess(listOf("gsettings", "set", "org.gnome.system.proxy.http", "host", host), 5)
+            runProcess(listOf("gsettings", "set", "org.gnome.system.proxy.http", "port", port.toString()), 5)
+            runProcess(listOf("gsettings", "set", "org.gnome.system.proxy.https", "host", host), 5)
+            runProcess(listOf("gsettings", "set", "org.gnome.system.proxy.https", "port", port.toString()), 5)
+            runProcess(
+                listOf("gsettings", "set", "org.gnome.system.proxy", "ignore-hosts", "['localhost', '127.0.0.0/8', '::1', '*.local']"),
+                5
+            )
+            return SystemCommandResult(
+                success = true,
+                message = "Protección activada automáticamente en Linux GNOME ($host:$port) sin permisos root."
+            )
+        }
+        return SystemCommandResult(
+            success = false,
+            message = "Proxy local activo en $host:$port. En escritorios sin GNOME, configura el proxy HTTP/HTTPS en $host:$port."
+        )
+    }
+
+    private fun restoreLinuxUserProxy(): SystemCommandResult {
+        val r = runProcess(listOf("gsettings", "set", "org.gnome.system.proxy", "mode", "none"), 5)
+        return if (r.exitCode == 0) {
+            SystemCommandResult(true, "Protección pausada y conexión normal de Linux restaurada.")
+        } else {
+            SystemCommandResult(true, "Protección pausada.")
         }
     }
 

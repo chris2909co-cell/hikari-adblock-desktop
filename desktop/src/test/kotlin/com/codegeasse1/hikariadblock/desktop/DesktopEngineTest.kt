@@ -256,6 +256,64 @@ class DesktopEngineTest {
         }
     }
 
+    @Test
+    fun localHttpProxyRejectsMalformedRequestsWith400() = runTest {
+        val tempDir = Files.createTempDirectory("hikari-proxy-sec-test").toFile()
+        val engine = DesktopFilterEngine(tempDir)
+        val proxy = com.codegeasse1.hikariadblock.desktop.engine.LocalHttpProxyServer(
+            filterEngine = engine,
+            onRequestProcessed = {}
+        )
+        try {
+            val port = proxy.start("127.0.0.1", 0).getOrThrow()
+            java.net.Socket("127.0.0.1", port).use { client ->
+                client.soTimeout = 3000
+                client.getOutputStream().write("GARBAGE_REQUEST\r\n\r\n".toByteArray(Charsets.ISO_8859_1))
+                client.getOutputStream().flush()
+                val response = client.getInputStream().bufferedReader().readLine() ?: ""
+                assertTrue("Expected 400 Bad Request, got: $response", response.contains("400"))
+            }
+        } finally {
+            proxy.stop()
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun filterEngineRejectsNonHttpUrlSchemes() = runTest {
+        val tempDir = Files.createTempDirectory("hikari-scheme-test").toFile()
+        try {
+            val engine = DesktopFilterEngine(tempDir)
+            val badFilter = FilterListItem(
+                id = "bad_file_scheme",
+                name = "Local File Attempt",
+                url = "file:///etc/passwd",
+                isEnabled = true,
+                isBuiltIn = false
+            )
+            val result = engine.downloadAndCompileFilter(badFilter)
+            assertTrue("Non-HTTP(S) filter URLs must be rejected", result.isFailure)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun upstreamDnsClientFailsGracefullyToServFailWhenUnreachable() {
+        val client = UpstreamDnsClient()
+        client.config = UpstreamDnsClient.UpstreamConfig(
+            protocol = DnsProtocol.DOH,
+            primaryIp = "127.0.0.1",
+            fallbackIp = "127.0.0.1",
+            dohUrl = "https://127.0.0.1:1/dns-query"
+        )
+        val query = buildTestDnsQuery(txId = 0x55AA, domain = "example.invalid", qtype = DnsPacket.TYPE_A)
+        val parsed = DnsPacket.parseQuery(query)!!
+        val response = client.resolve(query, parsed)
+        assertNotNull(response)
+        assertEquals("SERVFAIL", DnsPacket.summarizeResponse(response))
+    }
+
     private fun buildTestDnsQuery(txId: Int, domain: String, qtype: Int): ByteArray {
         val out = ByteArrayOutputStream()
         out.write((txId shr 8) and 0xFF)

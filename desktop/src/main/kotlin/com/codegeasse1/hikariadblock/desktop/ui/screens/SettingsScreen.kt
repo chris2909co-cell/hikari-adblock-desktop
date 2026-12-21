@@ -254,7 +254,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Hikari AdBlock para Windows v1.1.0",
+                        text = "Hikari AdBlock para Windows v1.1.1",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

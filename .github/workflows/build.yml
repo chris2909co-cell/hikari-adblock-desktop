@@ -1,12 +1,10 @@
-name: Build APK
+name: Build Android APK (Upstream Module — Manual)
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
     inputs:
       release:
-        description: 'Create a GitHub release with a signed APK'
+        description: 'Create a GitHub release with a signed APK (requires KEYSTORE_* secrets)'
         type: boolean
         default: false
       version:

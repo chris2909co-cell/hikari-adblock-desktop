@@ -134,16 +134,30 @@ class LocalHttpProxyServer(
                 val lines = headerText.split("\r\n")
                 val requestLine = lines.firstOrNull()?.trim() ?: return
                 val parts = requestLine.split(" ")
-                if (parts.size < 3) return
+                if (parts.size < 3 || !parts[2].startsWith("HTTP/")) {
+                    clientOut.write(BAD_REQUEST_RESPONSE)
+                    clientOut.flush()
+                    return
+                }
 
                 val method = parts[0].uppercase()
                 val target = parts[1]
                 val version = parts[2]
                 val isConnect = method == "CONNECT"
 
-                val (rawHost, port) = parseTargetHostPort(isConnect, target, lines) ?: return
+                val parsedTarget = parseTargetHostPort(isConnect, target, lines)
+                if (parsedTarget == null || parsedTarget.second !in 1..65535) {
+                    clientOut.write(BAD_REQUEST_RESPONSE)
+                    clientOut.flush()
+                    return
+                }
+                val (rawHost, port) = parsedTarget
                 val host = rawHost.trim().trimEnd('.').lowercase()
-                if (host.isEmpty()) return
+                if (host.isEmpty() || host.contains(' ') || host.contains('\r') || host.contains('\n')) {
+                    clientOut.write(BAD_REQUEST_RESPONSE)
+                    clientOut.flush()
+                    return
+                }
 
                 // Never block loopback traffic
                 if (host == "localhost" || host == "127.0.0.1" || host == "::1") {
@@ -438,6 +452,10 @@ class LocalHttpProxyServer(
 
         private val BLOCKED_RESPONSE =
             "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 27\r\nConnection: close\r\n\r\nBlocked by Hikari AdBlock\r\n"
+                .toByteArray(Charsets.ISO_8859_1)
+
+        private val BAD_REQUEST_RESPONSE =
+            "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
                 .toByteArray(Charsets.ISO_8859_1)
 
         private val YOUTUBE_RESTRICTED_HOSTS = setOf(

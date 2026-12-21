@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.codegeasse1.hikariadblock.desktop"
-version = "1.1.0"
+version = "1.1.1"
 
 kotlin {
     jvmToolchain(21)
@@ -43,7 +43,7 @@ compose.desktop {
                 TargetFormat.AppImage
             )
             packageName = "Hikari AdBlock"
-            packageVersion = "1.1.0"
+            packageVersion = "1.1.1"
             description = "Free, open-source system-wide ad, tracker and malware blocker for desktop."
             vendor = "Hikari AdBlock"
             licenseFile.set(project.rootProject.file("LICENSE"))

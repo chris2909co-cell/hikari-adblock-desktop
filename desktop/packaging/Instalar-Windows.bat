@@ -3,7 +3,7 @@ setlocal enabledelayedexpansion
 title Instalador de Hikari AdBlock Desktop (Windows)
 
 echo ========================================================
-echo      Hikari AdBlock Desktop v1.1.0 - Instalador
+echo      Hikari AdBlock Desktop v1.1.1 - Instalador
 echo ========================================================
 echo.
 
@@ -22,7 +22,7 @@ set "INSTALL_DIR=%LOCALAPPDATA%\HikariAdBlock"
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 
 echo Copiando archivos a "%INSTALL_DIR%"...
-copy /Y "%~dp0Hikari-AdBlock-Desktop-1.1.0.jar" "%INSTALL_DIR%\Hikari-AdBlock-Desktop.jar" >nul
+copy /Y "%~dp0Hikari-AdBlock-Desktop-1.1.1.jar" "%INSTALL_DIR%\Hikari-AdBlock-Desktop.jar" >nul
 
 > "%INSTALL_DIR%\HikariAdBlock.vbs" (
     echo Set WshShell = CreateObject^("WScript.Shell"^)

@@ -247,30 +247,58 @@ class DesktopFilterEngine(
         }
 
     /**
-     * Downloads a filter list from [item.url], parses Hosts / Adblock / plain domain rules,
-     * deduplicates them, and writes a clean domain-per-line cache file for instant startup.
+     * Downloads a filter list from [item.url], validates URL scheme and payload size (max 25 MB),
+     * parses Hosts / Adblock / plain domain rules, deduplicates them, and atomically writes
+     * a clean domain-per-line cache file for instant startup.
      */
     suspend fun downloadAndCompileFilter(item: FilterListItem): Result<Int> =
         withContext(Dispatchers.IO) {
             try {
-                val request = HttpRequest.newBuilder(URI.create(item.url))
+                val uri = URI.create(item.url.trim())
+                val scheme = uri.scheme?.lowercase()
+                if (scheme != "https" && scheme != "http") {
+                    return@withContext Result.failure(IllegalArgumentException("Esquema de URL no permitido: $scheme"))
+                }
+                val request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(30))
-                    .header("User-Agent", "HikariAdBlock-Desktop/1.0")
+                    .header("User-Agent", "HikariAdBlock-Desktop/1.1")
                     .GET()
                     .build()
-                val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+                val response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream())
                 if (response.statusCode() !in 200..299) {
-                    return@withContext Result.failure(IllegalStateException("HTTP ${response.statusCode()} for ${item.name}"))
+                    response.body().close()
+                    return@withContext Result.failure(IllegalStateException("HTTP ${response.statusCode()} para ${item.name}"))
                 }
 
-                val domains = parseFilterListContent(response.body())
+                val maxBytes = 25 * 1024 * 1024 // 25 MB safety cap
+                val buffer = ByteArray(16 * 1024)
+                val baos = java.io.ByteArrayOutputStream()
+                response.body().use { input ->
+                    var totalRead = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        totalRead += read
+                        if (totalRead > maxBytes) {
+                            return@withContext Result.failure(IllegalStateException("Lista remota demasiado grande (>25 MB): ${item.name}"))
+                        }
+                        baos.write(buffer, 0, read)
+                    }
+                }
+
+                val domains = parseFilterListContent(baos.toString(Charsets.UTF_8))
                 val outFile = cacheFileFor(item.id)
                 outFile.parentFile?.mkdirs()
-                outFile.bufferedWriter().use { writer ->
+                val tmpFile = File(outFile.parentFile, "${outFile.name}.tmp")
+                tmpFile.bufferedWriter().use { writer ->
                     for (domain in domains) {
                         writer.write(domain)
                         writer.newLine()
                     }
+                }
+                if (!tmpFile.renameTo(outFile)) {
+                    outFile.writeText(tmpFile.readText())
+                    tmpFile.delete()
                 }
                 Result.success(domains.size)
             } catch (e: Exception) {
